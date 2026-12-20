@@ -300,15 +300,16 @@ const { t, tErr, locale, translateDom, langPicker } = await import("/i18n.js").c
 const UNCATEGORIZED = "Uncategorized";
 const DEFAULT_ICON = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#9ca3af"/><text x="12" y="17" font-size="14" text-anchor="middle" fill="#fff">?</text></svg>');
-/** Letter icon used when a site has no icon: generated locally (first character of the domain + a fixed colour), never fetched from a third party */
+/** Letter icon used when a site has no icon: generated locally, never fetched from a third party.
+ *  The letter is the first letter or digit of the bookmark's title (of the domain when the title has none); the colour is fixed per site */
 const ICON_HUES = [210, 262, 330, 12, 38, 150, 178, 232];
-function letterIcon(url) {
+function letterIcon(title, url) {
   let host = "";
   try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
-  const ch = /[\p{L}\p{N}]/u.exec(host)?.[0]?.toUpperCase();
+  const ch = (/[\p{L}\p{N}]/u.exec(String(title ?? "")) ?? /[\p{L}\p{N}]/u.exec(host))?.[0]?.toUpperCase();
   if (!ch) return DEFAULT_ICON;
   let hash = 0;
-  for (const c of host) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
+  for (const c of host || String(title)) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
   return "data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="hsl(${ICON_HUES[hash % ICON_HUES.length]} 55% 45%)"/><text x="12" y="17" font-size="14" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" fill="#fff">${ch}</text></svg>`);
 }
@@ -655,8 +656,8 @@ function createCard(it, q) {
   node.dataset.id = it.id;
   node.classList.toggle("selected", state.selected.has(it.id));
   const img = node.querySelector("img");
-  img.src = it.icon || letterIcon(it.url);
-  img.onerror = () => { img.onerror = null; img.src = letterIcon(it.url); };
+  img.src = it.icon || letterIcon(it.title, it.url);
+  img.onerror = () => { img.onerror = null; img.src = letterIcon(it.title, it.url); };
   const a = node.querySelector("a");
   a.href = it.url;          // already passed through safeUrl, so it can only be http/https
   setHighlighted(a, it.title, q);
@@ -939,7 +940,18 @@ function canRender(src) {
 
 let editing = null;
 const editIcon = $("#editIcon");
-function setEditIcon(src, url) { const fb = letterIcon(url); editIcon.onerror = () => { editIcon.onerror = null; editIcon.src = fb; }; editIcon.src = src || fb; }
+let editIconSrc = null;      // the real icon shown in the dialog; null while a letter icon is shown
+function setEditIcon(src, url, title) {
+  editIconSrc = src || null;
+  const fb = letterIcon(title, url);
+  editIcon.onerror = () => { editIcon.onerror = null; editIconSrc = null; editIcon.src = fb; };
+  editIcon.src = src || fb;
+}
+// a letter icon follows the title while it is being typed
+$("#editForm").elements.title.addEventListener("input", () => {
+  const f = $("#editForm");
+  if (editing && !editIconSrc) setEditIcon(null, safeUrl(f.elements.url.value) || "", f.elements.title.value);
+});
 
 /** Fetch the title and icon inside the dialog; a title the user has edited is not overwritten (unless force) */
 async function fillFromSite(force = false) {
@@ -958,7 +970,8 @@ async function fillFromSite(force = false) {
     f.elements.title.value = meta.title;
     ed.autoTitle = meta.title;
   }
-  if (meta.icon) { ed.icon = meta.icon; ed.iconFor = url; setEditIcon(meta.icon, url); }
+  if (meta.icon) { ed.icon = meta.icon; ed.iconFor = url; setEditIcon(meta.icon, url, f.elements.title.value); }
+  else if (!editIconSrc) setEditIcon(null, url, f.elements.title.value);   // the title may just have been filled in
   $("#fetchStatus").textContent = meta.title || meta.icon ? "" : t("Site provides no title or icon");
 }
 $("#fetchMetaBtn").onclick = () => fillFromSite(true);
@@ -978,7 +991,7 @@ async function refreshIcon() {
   if (editing !== ed) return;
   if (!meta?.icon) { $("#fetchStatus").textContent = t("Could not get the site icon (the site needs sign-in or is unreachable). Keeping the current one"); return; }
   ed.icon = meta.icon; ed.iconFor = url;
-  setEditIcon(meta.icon, url);
+  setEditIcon(meta.icon, url, f.elements.title.value);
   $("#fetchStatus").textContent = t("Updated (site icon). Click Save to apply");
 }
 $("#refreshIconBtn").onclick = refreshIcon;
@@ -1006,7 +1019,7 @@ function openEdit(it, isNew = false) {
   f.elements.tags.value = (it.tags || []).map((x) => "#" + x).join(" ");
   editing.color = okColor(it.color);
   renderColorRow();
-  setEditIcon(it.icon, it.url);
+  setEditIcon(it.icon, it.url, it.title);
   $("#fetchStatus").textContent = "";
   $("#editDialog").showModal();
   f.elements.title.select();
