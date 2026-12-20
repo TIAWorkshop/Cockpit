@@ -890,8 +890,40 @@ async function fetchMeta(url) {
     if (!j.ok) return null;
     let icon = safeIcon(j.icon);
     if (icon && !(await canRender(icon))) icon = null;   // drop icons the browser cannot display
+    if (icon) icon = await shrinkIcon(icon);
     return { title: typeof j.title === "string" ? j.title.trim().slice(0, 300) : null, icon };
   } catch { return null; }
+}
+/** Shrink an icon before it is stored: at most ICON_PX pixels, re-encoded as WebP.
+ *  bookmarks.json holds every icon, so full-size ones (a multi-size .ico can be several hundred KB) make every save and every backup large.
+ *  Returns the original when it is already small, cannot be read, or shrinking would not save at least 20 % (so doing it again changes nothing) */
+const ICON_PX = 96;          // icons are shown at 48 px at most, 96 px on a high-density screen
+const ICON_SMALL = 4000;     // data: URIs up to this length are left alone
+async function shrinkIcon(src) {
+  if (typeof src !== "string" || src.length <= ICON_SMALL) return src;
+  const img = new Image();
+  const ok = await new Promise((res) => { img.onload = () => res(img.naturalWidth > 0 && img.naturalHeight > 0); img.onerror = () => res(false); img.src = src; });
+  if (!ok) return src;
+  try {
+    const k = Math.min(1, ICON_PX / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const out = c.toDataURL("image/webp", 0.9);      // falls back to PNG where WebP cannot be written
+    return safeIcon(out) && out.length < src.length * 0.8 ? out : src;
+  } catch { return src; }
+}
+/** Shrink the icons that are already stored (older versions kept them at full size); returns how many changed */
+async function shrinkStoredIcons() {
+  let n = 0;
+  await Promise.all(db.items.map(async (it) => {
+    if (!it.icon) return;
+    const small = await shrinkIcon(it.icon);
+    if (small !== it.icon) { it.icon = small; n++; }
+  }));
+  return n;
 }
 /** Check whether the browser can really display this icon */
 function canRender(src) {
@@ -1151,6 +1183,7 @@ $("#importFile").addEventListener("change", async (e) => {
   if (action === "cancel") return;
   const undo = snapshot();
   db = action === "replace" ? incoming : mergeInto(db, incoming);
+  await shrinkStoredIcons();
   state.folderId = "ALL";
   save(); render();
   toast(action === "replace" ? t("All bookmarks replaced") : t("Merged"), undo);
@@ -1195,7 +1228,8 @@ if (!(await idbGet("movedToFile"))) {
   }
   await idbSet("movedToFile", true);
 }
-// write back to the file only when the format was upgraded (e.g. foldersOrdered added, duplicates merged)
+// write back to the file only when the format was upgraded (e.g. foldersOrdered added, duplicates merged) or stored icons were shrunk
+if (await shrinkStoredIcons()) { needsUpgrade = true; render(); }
 if (needsUpgrade) save();
 </script>
 </body>
