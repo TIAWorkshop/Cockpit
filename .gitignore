@@ -11,3 +11,6 @@
 MyBookmarks*.md
 CLAUDE.md
 .claude/
+
+# Old files kept only for reference (old work reports etc.); never published
+/_archive/
