@@ -2,6 +2,10 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## Unreleased
+
+- New UI language: Traditional Chinese for Taiwan (zh-TW).
+
 ## v0.26.1
 
 First public release.

@@ -119,5 +119,6 @@
   "Click to re-fetch the icon": "撳一下重新攞 icon",
   "Re-fetch this site's icon (icon only)": "重新攞呢個網站嘅 icon（只改 icon）",
   "Re-fetch site title and icon (overwrites title)": "重新攞網站標題同 icon（會蓋過標題）",
-  "#TIA #PRD (space-separated)": "#TIA #PRD（空格分隔）"
+  "#TIA #PRD (space-separated)": "#TIA #PRD（空格分隔）",
+  "🔄 icon {done}/{total}": "🔄 icon {done}/{total}"
 }

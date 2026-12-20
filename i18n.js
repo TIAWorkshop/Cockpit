@@ -13,7 +13,7 @@
 // To add a language: add a line to LANGS, then create an i18n/<code>/ folder with the same json files as zh-HK
 // (server.json maps the local service's error codes to text).
 
-export const LANGS = { "zh-HK": "中文（香港）", en: "English" };
+export const LANGS = { "zh-HK": "中文（香港）", "zh-TW": "中文（台灣）", en: "English" };
 const PAGES = { "/": "bookmarks", "/bookmark-v2.html": "bookmarks", "/notes": "notes", "/notes.html": "notes", "/home": "home", "/home.html": "home", "/timeline": "timeline", "/timeline.html": "timeline" };
 const FILES = ["common", PAGES[location.pathname]].filter(Boolean);   // the page's own file is loaded last, so it wins
 const SOURCE = "en";      // language of the source text (the keys): no language pack to load
@@ -23,7 +23,7 @@ export const lang = (() => {
   try { const l = localStorage.getItem("mb.lang"); return LANGS[l] ? l : DEFAULT; } catch { return DEFAULT; }
 })();
 /** Locale used for date and number formatting */
-export const locale = lang === "en" ? "en-GB" : "zh-HK";
+export const locale = lang === "en" ? "en-GB" : lang;   // zh-HK and zh-TW are valid locales as they are
 
 const dict = new Map();
 if (lang !== SOURCE) {

@@ -56,5 +56,6 @@
   "Filter": "篩選",
   "This page never changes tasks. To edit dates or status, click a task name to open it in Notes.": "呢頁唔會改 Task；要改日期／完成狀態請撳 Task 名去筆記頁改",
   "Clear the custom order": "清除自訂次序",
-  "No group": "未分組"
+  "No group": "未分組",
+  "Task": "Task"
 }

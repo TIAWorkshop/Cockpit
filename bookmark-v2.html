@@ -1065,7 +1065,7 @@ $("#refreshIconsBtn").onclick = async () => {
   let done = 0, changed = 0;
   btn.disabled = true;
   setSaveState("saving");
-  $("#status").textContent = `🔄 icon 0/${total}`;
+  $("#status").textContent = t("🔄 icon {done}/{total}", { done: 0, total });
   const next = async () => {
     for (let it; (it = items.shift()); ) {
       const meta = await fetchMeta(it.url);
@@ -1075,7 +1075,7 @@ $("#refreshIconsBtn").onclick = async () => {
         const live = db.items.find((x) => x.id === it.id);   // may have been deleted in the meantime
         if (live) { if (meta?.icon) live.icon = meta.icon; else delete live.icon; changed++; }
       }
-      $("#status").textContent = `🔄 icon ${++done}/${total}`;
+      $("#status").textContent = t("🔄 icon {done}/{total}", { done: ++done, total });
     }
   };
   await Promise.all(Array.from({ length: 4 }, next));

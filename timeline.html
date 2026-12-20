@@ -307,7 +307,7 @@ function render() {
   grid.append(h("div", { class: "today", style: `left:${x(TODAY) + ppd / 2 - 1}px`, title: tt("Today") }));
 
   const head = h("div", { class: "ghead" },
-    h("div", { class: "left" }, h("span", { text: "Task" }), h("span", { text: tt("Start") }), h("span", { text: tt("End") })), scale);
+    h("div", { class: "left" }, h("span", { text: tt("Task") }), h("span", { text: tt("Start") }), h("span", { text: tt("End") })), scale);
   // Grouped by group: the first row of each is the group name and a summary bar; groups are sorted by earliest start date, with "Ungrouped" last
   const groups = new Map();
   for (const t of list) { const k = t.group || NO_GROUP; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }

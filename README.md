@@ -21,7 +21,7 @@ Cockpit 係一個喺你自己部電腦行嘅細 Node.js 服務（只限 `127.0.0
 | 📝 **筆記** `/notes` | Markdown 筆記（一個 `.md` 檔一篇，放喺普通資料夾）、即時預覽、`[[連結]]`、`#標籤`、圖片同文件附件、Mermaid 圖表、關係圖、今日筆記、垃圾桶（可以還原）、分頁、列印／存 PDF。筆記可以轉做 Task，亦可以轉返做筆記。 |
 | 📊 **時間表** `/timeline` | 所有 Task 嘅甘特圖，按 Group 分組；日／週／月比例、完成狀態篩選、標籤篩選、自訂 Group 次序。 |
 
-每一頁都可以撳 **Ctrl+K**，一個搜尋框搵晒書籤、Task 同筆記（用 `#標籤` 篩選）。介面語言：廣東話（zh-HK）同英文。
+每一頁都可以撳 **Ctrl+K**，一個搜尋框搵晒書籤、Task 同筆記（用 `#標籤` 篩選）。介面語言：英文、廣東話（zh-HK）同台灣繁體中文（zh-TW）。
 
 ### 需要
 
@@ -87,7 +87,7 @@ Cockpit runs as a tiny Node.js service on your own computer (`127.0.0.1` only) a
 | 📝 **Notes** `/notes` | Markdown notes (one `.md` file per note, in ordinary folders) with live preview, `[[wiki links]]`, `#tags`, image & document attachments, Mermaid diagrams, link graph, daily note, trash with restore, tabs, print / save as PDF. A note can be converted to a task and back. |
 | 📊 **Timeline** `/timeline` | Gantt-style view of all tasks, grouped by *Group*, with day / week / month scale, done filter, tag filter and custom group order. |
 
-Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (use `#tag` to filter). UI languages: Cantonese (zh-HK) and English.
+Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (use `#tag` to filter). UI languages: English, Cantonese (zh-HK) and Traditional Chinese for Taiwan (zh-TW).
 
 ### Requirements
 

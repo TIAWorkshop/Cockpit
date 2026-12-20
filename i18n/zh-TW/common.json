@@ -1,0 +1,22 @@
+{
+  "//": "Shared by all pages (shared.js): navigation, search, About, colour picker. English source text → Chinese (Taiwan). A key must match the English text in the code exactly (runs of whitespace count as one space); keep {placeholders} as they are.",
+  "Couldn't save ({status})": "無法儲存（{status}）",
+  "Custom colour": "自訂顏色",
+  "Choose colour": "選擇顏色",
+  "No colour": "無顏色",
+  "Loading…": "載入中…",
+  "Recently opened": "最近開啟",
+  "Bookmark": "書籤",
+  "Note": "筆記",
+  "No results": "找不到結果",
+  "Type to search bookmarks, tasks and notes; use #tag to filter, e.g. “#TIA voucher”": "輸入文字搜尋書籤、任務、筆記；用 #標籤 篩選，例如「#TIA voucher」",
+  "Search": "搜尋",
+  "Search bookmarks, tasks, notes (#tag to filter)": "搜尋書籤、任務、筆記（用 #標籤 篩選）",
+  "↑↓ select  ·  Enter open  ·  Ctrl+Enter open note in new tab  ·  Esc close": "↑↓ 選擇  ·  Enter 開啟  ·  Ctrl+Enter 在新分頁開啟筆記  ·  Esc 關閉",
+  "Couldn’t load the README: {err}. You may need to restart the local service (stop-bookmarks.cmd, then start-bookmarks.cmd).": "無法載入 README：{err}。可能需要重新啟動本機服務（先執行 stop-bookmarks.cmd，再執行 start-bookmarks.cmd）。",
+  "About Cockpit": "關於 Cockpit",
+  "Close": "關閉",
+  "Search bookmarks, tasks, notes (Ctrl+K)": "搜尋書籤、任務、筆記（Ctrl+K）",
+  "About Cockpit (README, GitHub)": "關於 Cockpit（README、GitHub）",
+  "Release notes on GitHub": "在 GitHub 查看版本更新說明"
+}
