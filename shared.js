@@ -101,7 +101,15 @@ function noteInfo(n) {
 /** Bookmark icons must be data:image/* (no remote URLs: displaying one would tell a third party which bookmarks you have) */
 export function safeIcon(raw) {
   if (typeof raw !== "string") return null;
-  return /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|jpg|gif|webp|avif|bmp);/i.test(raw) ? raw.trim() : null;
+  return /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|jpg|gif|webp|avif|bmp);/i.test(raw) && !isPlaceholderIcon(raw.trim()) ? raw.trim() : null;
+}
+/** The "?" picture that older versions stored when a site had no icon. It is treated as "no icon", so a letter icon is shown instead */
+function isPlaceholderIcon(src) {
+  const i = src.indexOf(","), head = src.slice(0, i), body = src.slice(i + 1);
+  if (i < 0 || !/^data:image\/svg\+xml/i.test(head) || body.length > 1500) return false;
+  let svg = "";
+  try { svg = /;base64$/i.test(head) ? atob(body) : decodeURIComponent(body); } catch { return false; }
+  return /<text\b[^>]*>\s*\?\s*<\/text>/.test(svg);
 }
 export const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
