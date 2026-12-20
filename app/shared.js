@@ -418,7 +418,7 @@ function mdToHtml(md) {
   const link = (href, txt) => {
     href = href.replace(/&amp;/g, "&");
     if (href.startsWith("#")) return `<a href="#" data-sec="${escHtml(href.slice(1).toLowerCase())}">${txt}</a>`;
-    if (!/^https?:/i.test(href)) href = GITHUB_URL + "/blob/main/" + href.split("/").map(encodeURIComponent).join("/");   // relative path (INSTALL.txt etc.) → GitHub
+    if (!/^https?:/i.test(href)) href = GITHUB_URL + "/blob/main/" + href.split("/").map(encodeURIComponent).join("/");   // relative path (InstallGuide/en.md etc.) → GitHub
     return `<a href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${txt}</a>`;
   };
   const lines = md.replace(/\r/g, "").split("\n"), out = [];

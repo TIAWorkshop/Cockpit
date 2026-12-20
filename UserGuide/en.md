@@ -2,7 +2,7 @@
 
 English · [中文（香港）](zh-HK.md) · [中文（台灣）](zh-TW.md)
 
-Installing: [INSTALL.txt](../INSTALL.txt)
+Installing: [Installation guide](../InstallGuide/en.md)
 
 Cockpit has four pages. Switch between them with the bar at the top.
 
@@ -127,10 +127,10 @@ A Gantt-style view of every task that has a start date. It never changes anythin
 
 ## Your data and backups
 
-Everything is stored as files beside the program: `bookmarks.json`, the `notes` folder and `settings.json`. To back up or move to another computer, copy those. `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
+Everything is stored as files at the top level of the Cockpit folder: `bookmarks.json`, the `notes` folder and `settings.json`. To back up or move to another computer, copy those. `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
 
 ## If something is wrong
 
-- **The page does not open, or shows "Couldn't load"**: the local service is not running. Double-click `start-bookmarks.cmd`.
-- **After updating, the page looks unchanged**: restart the service (`stop-bookmarks.cmd`, then `start-bookmarks.cmd`) and reload the page.
+- **The page does not open, or shows "Couldn't load"**: the local service is not running. Double-click `scripts\start-bookmarks.cmd`.
+- **After updating, the page looks unchanged**: restart the service (`scripts\stop-bookmarks.cmd`, then `scripts\start-bookmarks.cmd`) and reload the page.
 - **A bookmark shows a letter instead of the site's icon**: the site needs sign-in or offers no icon. Open ✏️ and try **🔄 Icon**.

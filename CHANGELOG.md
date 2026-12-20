@@ -2,6 +2,12 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## Unreleased
+
+- **New folder layout.** Program files are now in `app/` and the start / stop / auto-start scripts in `scripts/`, so the top level holds only documents and your data. Data files have not moved. **When updating from v0.26.3 or earlier, follow "Upgrading from v0.26.3 or earlier" in the install guide**: run `scripts\install-autostart.cmd` again, and after a ZIP update delete the old program files left at the top level.
+- The install guide moved to the `InstallGuide` folder, one file per language (`en.md`, `zh-HK.md`, `zh-TW.md`), with a new Traditional Chinese (Taiwan) version. It replaces `INSTALL.txt` and `安裝說明.txt`.
+- The Chinese half of the README is now written in Traditional Chinese for Taiwan.
+
 ## v0.26.3
 
 - Letter icons show the first character of the bookmark's title instead of the domain's.
@@ -46,7 +52,7 @@ Cockpit is a lightweight, local-only start page for your workday: bookmarks, not
 2. Double-click `install-autostart.cmd` to start the service now and at every sign-in, or `start-bookmarks.cmd` to start it once.
 3. Open <http://127.0.0.1:8790/home>.
 
-Full guide: [INSTALL.txt](INSTALL.txt) (English) · [安裝說明.txt](安裝說明.txt) (中文)
+Full guide: [English](InstallGuide/en.md) · [中文（香港）](InstallGuide/zh-HK.md) · [中文（台灣）](InstallGuide/zh-TW.md)
 
 ### Known limits
 

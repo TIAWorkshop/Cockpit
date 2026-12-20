@@ -3,7 +3,7 @@
   "Please open Cockpit through the local service": "請用本機服務開 Cockpit",
   "For safety and to keep data in one place, all bookmarks are now stored in <code>bookmarks.json</code> and read/written through the local service. Opening the file directly by double-clicking is no longer supported.": "為咗安全同埋資料統一，而家所有書籤都存喺 <code>bookmarks.json</code>，經本機服務讀寫，唔再支援直接雙擊開。",
   "Open {url}": "開 {url}",
-  "Can't open it? Double-click <code>start-bookmarks.cmd</code> in the MyBookmarks folder, or run <code>node bookmark-server.mjs</code>.": "開唔到？喺 MyBookmarks 資料夾雙擊 <code>start-bookmarks.cmd</code>，或者行 <code>node bookmark-server.mjs</code>。",
+  "Can't open it? Double-click <code>start-bookmarks.cmd</code> in Cockpit's <code>scripts</code> folder, or run <code>node app/bookmark-server.mjs</code>.": "開唔到？喺 Cockpit 嘅 <code>scripts</code> 資料夾雙擊 <code>start-bookmarks.cmd</code>，或者行 <code>node app/bookmark-server.mjs</code>。",
   "This browser (double-click version) still has {n} old bookmarks. Export them, then in the new version use \"⋯ → Import JSON\" and choose \"Merge\".": "呢個瀏覽器（雙擊開嘅版本）入面仲有 {n} 個舊書籤。可以匯出，再喺新版用「⋯ → Import JSON」揀「合併」。",
   "⬇️ Export old bookmarks": "⬇️ 匯出舊書籤",
   "Not a valid bookmarks file (missing items)": "唔係有效嘅書籤檔（缺少 items）",

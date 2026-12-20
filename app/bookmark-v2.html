@@ -378,7 +378,7 @@ if (location.protocol === "file:") {
     <h2>${t("Please open Cockpit through the local service")}</h2>
     <p>${t("For safety and to keep data in one place, all bookmarks are now stored in <code>bookmarks.json</code> and read/written through the local service. Opening the file directly by double-clicking is no longer supported.")}</p>
     <a class="big" href="${SERVICE_URL}">${t("Open {url}", { url: SERVICE_URL })}</a>
-    <p class="muted">${t("Can't open it? Double-click <code>start-bookmarks.cmd</code> in the MyBookmarks folder, or run <code>node bookmark-server.mjs</code>.")}</p>
+    <p class="muted">${t("Can't open it? Double-click <code>start-bookmarks.cmd</code> in Cockpit's <code>scripts</code> folder, or run <code>node app/bookmark-server.mjs</code>.")}</p>
     <div id="oldData"></div>
   </div>`;
   document.body.replaceChildren(box);

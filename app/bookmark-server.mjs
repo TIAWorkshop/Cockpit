@@ -3,8 +3,9 @@
 //  - reads and writes bookmarks.json (the single source of truth, backed up automatically before each write)
 //  - fetches web pages on the page's behalf to get their title and icon
 //
-// Usage: node bookmark-server.mjs        (default http://127.0.0.1:8790)
-//       set PORT=8791 && node bookmark-server.mjs
+// Usage: node app/bookmark-server.mjs        (default http://127.0.0.1:8790)
+//       set PORT=8791 && node app/bookmark-server.mjs
+// Program files (pages, scripts, language packs, vendor) are in this folder; the data files are in the folder above it.
 // Listens on 127.0.0.1 only; only accepts requests from pages served by this service. No npm install needed (Node 18+).
 
 import { createServer } from "node:http";
@@ -16,13 +17,14 @@ import { dirname, join, resolve, sep, relative } from "node:path";
 
 const PORT = Number(process.env.PORT) || 8790;
 const HOST = "127.0.0.1";
-const HERE = dirname(fileURLToPath(import.meta.url));
+const HERE = dirname(fileURLToPath(import.meta.url));   // app/: the program files
+const ROOT = join(HERE, "..");                          // the Cockpit folder: data files, README.md
 const PAGE = join(HERE, "bookmark-v2.html");
 const NOTES_PAGE = join(HERE, "notes.html");
 const TIMELINE_PAGE = join(HERE, "timeline.html");
 const HOME_PAGE = join(HERE, "home.html");
 // Notes folder (like an Obsidian vault: one .md file = one note); NOTES_DIR can point to your existing vault
-const NOTES = resolve(process.env.NOTES_DIR || join(HERE, "notes"));
+const NOTES = resolve(process.env.NOTES_DIR || join(ROOT, "notes"));
 const MAX_NOTE = 5 * 1024 * 1024;
 const MAX_IMAGE = 20 * 1024 * 1024;
 const ATTACH_DIR = "附件";                       // Images go in notes/附件/<note id>/, one folder per note (the id is in the note's frontmatter)
@@ -33,9 +35,9 @@ const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i;
 // Formats that can carry macros are excluded (xlsm/docm/pptm and legacy doc/xls/ppt), and so are exe/bat etc.
 const DOC_RE = /\.(pdf|docx|xlsx|csv|pptx|txt|rtf|vsdx|msg|eml)$/i;
 const ATTACH_RE = { test: (p) => IMAGE_RE.test(p) || DOC_RE.test(p) };            // image or document
-const DATA = join(HERE, "bookmarks.json");
-const SETTINGS = join(HERE, "settings.json");     // Page settings (e.g. the timeline's group order)
-const BACKUP_DIR = join(HERE, "backups");
+const DATA = join(ROOT, "bookmarks.json");
+const SETTINGS = join(ROOT, "settings.json");     // Page settings (e.g. the timeline's group order)
+const BACKUP_DIR = join(ROOT, "backups");
 const BACKUP_EVERY = 10 * 60 * 1000;  // back up at most once every 10 minutes
 const BACKUP_KEEP = 30;               // keep the newest 30 automatic backups
 const MAX_BODY = 20 * 1024 * 1024;
@@ -633,7 +635,7 @@ const server = createServer(async (req, res) => {
     }
     // "!" About: the README shown inside the pages
     if (req.method === "GET" && url.pathname === "/readme") {
-      try { return send(res, 200, await readFile(join(HERE, "README.md")), "text/markdown; charset=utf-8"); }
+      try { return send(res, 200, await readFile(join(ROOT, "README.md")), "text/markdown; charset=utf-8"); }
       catch { return send(res, 404, "README.md not found", "text/plain; charset=utf-8"); }
     }
     if (req.method === "GET" && url.pathname === "/i18n.js") {

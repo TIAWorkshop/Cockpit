@@ -1,5 +1,5 @@
-// Language pack check: node tools/i18n-check.mjs [lang]        (no lang: every folder in i18n/)
-// The source text in the code is English; i18n/<lang>/*.json map "English → translation".
+// Language pack check: node tools/i18n-check.mjs [lang]        (no lang: every folder in app/i18n/)
+// The source text in the code is English; app/i18n/<lang>/*.json map "English → translation".
 // 1. Every key used by t("…") in a page (and in shared.js) has a translation
 // 2. Text, title, placeholder, aria-label and alt hard-coded in the HTML (outside script / style) have a translation
 // 3. No Chinese string literals are left in the scripts (a line marked "i18n-ok" is exempt: folder names, language names…)
@@ -11,7 +11,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "app");   // the program files
 const LANGS = process.argv[2] ? [process.argv[2]] : readdirSync(join(ROOT, "i18n"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;   // CJK ideographs
 const PAGES = { "bookmark-v2.html": "bookmarks", "notes.html": "notes", "home.html": "home", "timeline.html": "timeline" };

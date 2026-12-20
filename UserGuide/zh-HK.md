@@ -2,7 +2,7 @@
 
 [English](en.md) · 中文（香港） · [中文（台灣）](zh-TW.md)
 
-安裝：[安裝說明.txt](../安裝說明.txt)
+安裝：[安裝說明](../InstallGuide/zh-HK.md)
 
 Cockpit 有四頁，用最頂嗰條 bar 轉頁。下面嘅按鈕名係「中文（香港）」介面嘅叫法；用其他語言時名稱會唔同，位置一樣。
 
@@ -127,10 +127,10 @@ Task 即係有日期嘅筆記，會出現喺主頁同時間表。
 
 ## 資料同備份
 
-所有嘢都係程式隔籬嘅檔案：`bookmarks.json`、`notes` 資料夾同 `settings.json`。要備份或者搬去另一部電腦，抄走呢幾樣就得。`backups` 放住 `bookmarks.json` 嘅自動備份：每次改動之前備份一次（最多每 10 分鐘一份，只留最新 30 份）。詳情睇 README。
+所有嘢都係 Cockpit 資料夾最頂層嘅檔案：`bookmarks.json`、`notes` 資料夾同 `settings.json`。要備份或者搬去另一部電腦，抄走呢幾樣就得。`backups` 放住 `bookmarks.json` 嘅自動備份：每次改動之前備份一次（最多每 10 分鐘一份，只留最新 30 份）。詳情睇 README。
 
 ## 有問題嘅時候
 
-- **開唔到頁面，或者顯示「讀唔到」**：本機服務冇開。雙擊 `start-bookmarks.cmd`。
-- **更新完，頁面冇變**：重開服務（先 `stop-bookmarks.cmd`，再 `start-bookmarks.cmd`），然後重新整理頁面。
+- **開唔到頁面，或者顯示「讀唔到」**：本機服務冇開。雙擊 `scripts\start-bookmarks.cmd`。
+- **更新完，頁面冇變**：重開服務（先 `scripts\stop-bookmarks.cmd`，再 `scripts\start-bookmarks.cmd`），然後重新整理頁面。
 - **書籤顯示一個字而唔係網站 icon**：個網站要登入，或者冇提供 icon。開 ✏️ 試下「🔄 Icon」。
