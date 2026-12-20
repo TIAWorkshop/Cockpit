@@ -1,0 +1,136 @@
+# Cockpit — User guide
+
+English · [中文（香港）](zh-HK.md) · [中文（台灣）](zh-TW.md)
+
+Installing: [INSTALL.txt](../INSTALL.txt)
+
+Cockpit has four pages. Switch between them with the bar at the top.
+
+| Page | Address | Use it for |
+|---|---|---|
+| 🏠 Home | <http://127.0.0.1:8790/home> | What needs attention today |
+| 🔖 Bookmarks | <http://127.0.0.1:8790/> | Your links |
+| 📝 Notes | <http://127.0.0.1:8790/notes> | Notes and tasks |
+| 📊 Timeline | <http://127.0.0.1:8790/timeline> | All tasks on a calendar |
+
+## On every page
+
+- **Search: Ctrl+K** (or the 🔍 box in the top bar). One box searches bookmarks, tasks and notes. Type `#tag` to filter by tag, e.g. `#TIA voucher`. ↑ ↓ to choose, Enter to open, Ctrl+Enter to open a note in a new browser tab, Esc to close. With nothing typed it lists what you opened recently.
+- **Language**: the picker at the top right (English, 中文（香港）, 中文（台灣）). The choice is remembered per browser.
+- **About**: the round button at the top right shows the version and this project's README.
+- **Saving is automatic.** A dot shows the state: 🟢 Saved, 🟡 Saving, 🔴 Not saved (the local service is not running; it retries by itself once the service is back).
+- **Undo**: after a delete, move or similar change, a message with an **Undo** button appears for a few seconds.
+
+## 🔖 Bookmarks
+
+**Add a bookmark**: paste a URL into the box at the top and press Enter. Cockpit fetches the site's title and icon, then opens a dialog where you can change the title, folder, tags and colour. Click **Save**.
+
+**Open a bookmark**: click it. It opens in a new browser tab.
+
+**Buttons on a bookmark** (shown when you point at it):
+
+| Button | What it does |
+|---|---|
+| 📝 | Opens this bookmark's note (creates one in the `書籤筆記` notes folder if there is none) |
+| ✏️ | Edit title, URL, folder, tags, colour and icon |
+| 🗑️ | Delete (can be undone for a few seconds) |
+
+**In the edit dialog**
+
+- **🔄 Icon** fetches the site's icon again; **🔄 Title + Icon** also replaces the title.
+- **Tags**: type them with `#`, separated by spaces, e.g. `#TIA #PRD`.
+- **Colour**: pick one for this bookmark, or leave it on **Use tag colour**.
+- **Icons**: if a site offers no icon, Cockpit shows a coloured square with the first character of the bookmark's title.
+
+**Folders** (left panel)
+
+- **＋ Folder** creates one; **Rename** and **Delete** act on the selected folder. Deleting a folder moves its bookmarks to "Uncategorized"; it does not delete them.
+- Drag a folder to change the order. Drag a bookmark onto a folder to move it.
+
+**Tags** (left panel): click a tag to show only bookmarks with it. Pick several tags to show bookmarks that have all of them. Click the dot beside a tag (or right-click the tag) to give it a colour.
+
+**Finding bookmarks**: type in the search box (press `/` to jump to it). `#tag` filters by tag.
+
+**List / Grid** switches between a compact list and cards.
+
+**Several bookmarks at once**: click **☑ Select** (or Ctrl+click a bookmark), choose the bookmarks, then **Move**, **🏷 Add tags** or **Delete**. Click **Done** or press Esc to leave selection. Ctrl+Z undoes a move.
+
+**The ⋯ menu**
+
+- **🔄 Refresh all icons** fetches every bookmark's icon again.
+- **⬇️ Export JSON** downloads all bookmarks as one file (use it as a backup or to copy them to another computer).
+- **⬆️ Import JSON** reads such a file. **Merge** keeps what you have and skips URLs you already have; **Replace** removes everything first.
+
+## 📝 Notes
+
+Every note is an ordinary Markdown file (`.md`) in the `notes` folder, so other tools such as Obsidian can open the same files.
+
+**Create**: **＋ Note** (in the selected folder, or at the top level if none is selected), **＋ Folder**, or **📅 Today's note** (one note per day, in the `日記` folder).
+
+**Write**
+
+- Choose **Edit**, **Split** (text and preview side by side) or **Preview**.
+- Notes save by themselves shortly after you stop typing; **Ctrl+S** saves at once.
+- **📖 Syntax cheat sheet** (right panel) lists the Markdown you can use. Click a line to insert it.
+- **📊 Mermaid diagrams** (right panel) inserts sample diagrams (flowchart, sequence, Gantt, mind map and more). The text turns into a diagram when the cursor leaves it; click the diagram to edit it.
+
+**Links and tags**
+
+- Type `[[` to open a menu that links to another note or inserts a bookmark. `[[Note|text]]` shows different text; `[[Note#Heading]]` jumps to a heading; `![[Note]]` embeds another note.
+- Type `#tag` (no spaces) to tag a note.
+- Ctrl+click a link to open it.
+- The right panel shows **Backlinks** (notes that link here), **Outgoing links**, **Related bookmarks** (URLs in the note that match a bookmark) and **Tags**.
+- **🕸 Graph** draws the notes and the links between them.
+
+**Images and files**
+
+- Paste an image with Ctrl+V or drag it into the editor (20 MB at most). It is saved under `notes/附件` and `![[file name]]` is inserted. `![[image.png|300]]` sets the width.
+- For a PDF, Excel, Word or PowerPoint file, put it in `notes/附件` and write `![[file.pdf]]`. Clicking it opens the file in its desktop app.
+
+**Organise**
+
+- Change the title at the top to rename the note; links in other notes are updated.
+- Drag a note onto a folder in the left panel to move it.
+- The search box in the left panel searches note text; type `#` to search tags.
+- Notes you open appear as tabs above the editor.
+
+**Delete and restore**: deleted notes, folders and images go to **🗑️ Trash** (`notes/.trash`). Open Trash and click **Restore** to put one back. To delete for good, remove the files from `notes/.trash` in File Explorer.
+
+**Print**: Ctrl+P prints the current note, or saves it as a PDF.
+
+## 📌 Tasks
+
+A task is a note with dates. Tasks appear on Home and on the Timeline.
+
+- **Create**: on the Notes page click **＋ Task**, then fill in the title, **Start date** (required), **End date** (optional), **Group** (optional; the Timeline groups tasks by it) and **Tags** (optional).
+- **Turn a note into a task**: open the note and click **📌 Convert to task**. **📝 Convert to note** turns it back; the dates stay in the file in case you convert it again.
+- **Edit**: open the task in Notes. The fields above the text change its dates, group, tags and description. The text below is an ordinary note.
+- **Finish**: tick **Completed** in Notes, or tick the task on Home.
+
+## 🏠 Home
+
+- **📌 Today's tasks** lists tasks in four groups: overdue, due today, in progress, and starting within 7 days. Tick a task to complete it. Click its name to open it in Notes. The browser tab's title shows how many are overdue or due today.
+- **🏷 Filter by tag** narrows the page to the tags you pick.
+- **🕘 Recently opened** lists the bookmarks, notes and tasks you opened last.
+- **Quick note**: type a line and press Enter. It is added to today's note.
+- **📅 Today's note** opens today's note in Notes.
+
+## 📊 Timeline
+
+A Gantt-style view of every task that has a start date. It never changes anything: to edit a task, click its name to open it in Notes.
+
+- **Day / Week / Month** sets the scale; **Go to today** scrolls to today.
+- **All / Open / Done** filters by status. The tag list and the filter box narrow it by tag, task name or folder.
+- Tasks are grouped by **Group**. Click a group's name to collapse or expand it.
+- **⚙ Group order** sets the order of the groups (↑ ↓ or drag). Groups you have not ordered come after, by start date; "No group" is always last.
+- Tasks without a valid start date are not drawn; a line at the top lists them.
+
+## Your data and backups
+
+Everything is stored as files beside the program: `bookmarks.json`, the `notes` folder and `settings.json`. To back up or move to another computer, copy those. `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
+
+## If something is wrong
+
+- **The page does not open, or shows "Couldn't load"**: the local service is not running. Double-click `start-bookmarks.cmd`.
+- **After updating, the page looks unchanged**: restart the service (`stop-bookmarks.cmd`, then `start-bookmarks.cmd`) and reload the page.
+- **A bookmark shows a letter instead of the site's icon**: the site needs sign-in or offers no icon. Open ✏️ and try **🔄 Icon**.

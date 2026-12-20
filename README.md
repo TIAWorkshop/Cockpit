@@ -37,6 +37,8 @@ Cockpit 係一個喺你自己部電腦行嘅細 Node.js 服務（只限 `127.0.0
 
 詳細步驟：[安裝說明.txt](安裝說明.txt)（中文）· [INSTALL.txt](INSTALL.txt)（English）
 
+**點樣用**（每一頁嘅功能同操作）：[中文（香港）](UserGuide/zh-HK.md) · [中文（台灣）](UserGuide/zh-TW.md) · [English](UserGuide/en.md)
+
 ### 資料放喺邊
 
 第一次用時喺程式隔籬建立，**永遠唔會 commit 入呢個 repo**（睇 `.gitignore`）：
@@ -102,6 +104,8 @@ Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (u
 3. Open <http://127.0.0.1:8790/home>.
 
 Full guide: [INSTALL.txt](INSTALL.txt) (English) · [安裝說明.txt](安裝說明.txt) (中文)
+
+**How to use it** (what each page does and how): [English](UserGuide/en.md) · [中文（香港）](UserGuide/zh-HK.md) · [中文（台灣）](UserGuide/zh-TW.md)
 
 ### Where your data lives
 
