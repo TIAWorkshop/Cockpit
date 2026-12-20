@@ -2,6 +2,11 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## v0.26.3
+
+- Letter icons show the first character of the bookmark's title instead of the domain's.
+- New user guide in the `UserGuide` folder, one file per language: `en.md`, `zh-HK.md` and `zh-TW.md`.
+
 ## v0.26.2
 
 - New UI language: Traditional Chinese for Taiwan (zh-TW).
