@@ -2,7 +2,7 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
-## Unreleased
+## v0.26.6
 
 Fixes from a code review of v0.26.2 – v0.26.5:
 
