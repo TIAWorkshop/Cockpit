@@ -403,7 +403,7 @@ function build() {
 
 // ═════════ "!" About: shows the README (read from the local service at /readme) ═════════
 export const GITHUB_URL = "https://github.com/TIAWorkshop/Cockpit";
-export const VERSION = "0.26.1";   // 0.<year>.<release number in that year>: 0.26.1 is the first release of 2026. Shown in the About dialog; keep in step with the release tag (v0.26.1) and CHANGELOG.md
+export const VERSION = "0.26.2";   // 0.<year>.<release number in that year>: 0.26.1 was the first release of 2026. Shown in the About dialog; keep in step with the release tag and CHANGELOG.md
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 /** The Markdown the README uses: headings, paragraphs, tables, lists, quotes, rules, bold, code, links. Everything is escaped before tags are added, so it is safe */
 function mdToHtml(md) {

@@ -2,7 +2,7 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
-## Unreleased
+## v0.26.2
 
 - New UI language: Traditional Chinese for Taiwan (zh-TW).
 - Icons are stored at 96 px at most, which makes `bookmarks.json` much smaller. Icons already stored are shrunk the next time the bookmarks page opens (the old file is backed up first).
