@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Local connections only (127.0.0.1); the one exception is remote images you embed in a note. Scripts (including the vendored libraries) cannot fetch from or post to other hosts -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'">
+<title>Notes · Cockpit</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#fff; --side:#2f3542; --side-fg:#f1f2f6; --side-hover:#57606f;
+  --accent:#3b82f6; --accent-soft:#3b82f61f; --fg:#1f2328; --muted:#6b7280; --border:#e5e7eb; --danger:#dc2626;
+  --mark:#fde68a; --code-bg:#f1f3f5; --radius:8px; font-family:system-ui,"Segoe UI","Noto Sans HK",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#16181d; --panel:#22252c; --side:#101216; --side-hover:#2c313a;
+        --fg:#e6e8eb; --muted:#9aa1ab; --border:#333842; --mark:#854d0e; --code-bg:#2b2f37;}
+}
+*{box-sizing:border-box}
+body{margin:0; display:grid; grid-template-rows:40px 1fr; height:100dvh; background:var(--bg); color:var(--fg); overflow:hidden}
+button,input,select,textarea{font:inherit; color:inherit}
+[hidden]{display:none !important}   /* do not let display:grid / flex override hidden (e.g. the input in the confirm dialog) */
+button{padding:6px 10px; border:1px solid var(--border); background:var(--panel); border-radius:6px; cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5; cursor:default}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+button.danger{color:var(--danger)}
+button.primary.danger{background:var(--danger); border-color:var(--danger); color:#fff}
+input,select{padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--panel)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+mark{background:var(--mark); color:inherit; border-radius:2px}
+
+/* ── Top nav (same as the Bookmarks page) ── */
+.topnav{height:40px; display:flex; align-items:center; gap:4px; padding:0 12px; background:var(--side); color:var(--side-fg); border-bottom:1px solid #0003}
+.topnav a{color:inherit; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:.9em; opacity:.8}
+.topnav a:hover{background:var(--side-hover); opacity:1}
+.topnav a[aria-current="page"]{background:var(--accent); color:#fff; opacity:1}
+.topnav .lang-picker{margin-left:auto; background:transparent; color:inherit; border:1px solid #ffffff40; border-radius:6px; padding:3px 6px; font-size:.85em}
+.topnav .lang-picker option{color:#000}
+
+/* ── Three columns ── */
+.app{display:grid; grid-template-columns:var(--lw,260px) minmax(0,1fr) var(--rw,280px); min-height:0}
+/* fixed columns: collapsing one side does not shift the other areas */
+.app > .left{grid-column:1} .app > .center{grid-column:2} .app > .right{grid-column:3}
+body.hide-left{--lw:0px} body.hide-left .left{display:none}
+body.hide-right{--rw:0px} body.hide-right .right{display:none}
+@media (max-width:1000px){ .app{grid-template-columns:var(--lw,240px) minmax(0,1fr) 0} .right{display:none} }
+/* tab bar */
+.tabbar{display:flex; align-items:stretch; min-height:34px; border-bottom:1px solid var(--border); background:var(--bg)}
+.tabbar .side{border:0; background:none; padding:0 12px; cursor:pointer; color:var(--muted); font-size:1.05em; flex:none}
+.tabbar .side:hover{color:var(--fg); background:var(--accent-soft)}
+#tabs{flex:1; min-width:0; display:flex; overflow-x:auto; scrollbar-width:thin}
+.tab{display:flex; align-items:center; gap:6px; padding:0 4px 0 12px; max-width:220px; flex:none; border-right:1px solid var(--border); cursor:pointer;
+  font-size:.85em; white-space:nowrap; color:var(--muted); user-select:none}
+.tab:first-child{border-left:1px solid var(--border)}
+.tab .nm{overflow:hidden; text-overflow:ellipsis}
+.tab:hover{color:var(--fg)}
+.tab.active{background:var(--panel); color:var(--fg); box-shadow:inset 0 2px var(--accent)}
+.tab.temp .nm{font-style:italic}
+.tab .x{border:0; background:none; padding:1px 5px; border-radius:4px; opacity:.45; cursor:pointer; color:inherit; font-size:1em}
+.tab .x:hover{opacity:1; background:var(--accent-soft)}
+@media (max-width:700px){ .app > .left,.app > .center{grid-column:1} .app{grid-template-columns:1fr; grid-template-rows:auto 1fr} .left{max-height:35dvh} }
+
+/* ── Left column ── */
+.left{background:var(--side); color:var(--side-fg); display:flex; flex-direction:column; min-height:0; padding:10px; gap:8px}
+.left input[type=search]{width:100%; background:#ffffff14; border-color:#ffffff30; color:var(--side-fg)}
+.left .tools{display:grid; grid-template-columns:1fr 1fr; gap:4px}
+.left .tools button{background:transparent; color:inherit; border-color:#ffffff40; font-size:.85em; padding:5px 6px}
+#tree{flex:1; overflow:auto; min-height:60px; border-radius:6px; padding:2px 0}
+.row.note.drop-before{box-shadow:inset 0 2px 0 #fff}
+.row.note.drop-after{box-shadow:inset 0 -2px 0 #fff}
+#tree.drop-root{outline:2px dashed #ffffff80}
+.row{display:flex; align-items:center; gap:6px; padding:4px 8px; border-radius:6px; cursor:pointer; font-size:.9em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; user-select:none}
+.row:hover{background:var(--side-hover)}
+.row .chev{width:18px; flex:none; opacity:.9; font-size:1.6em; line-height:.8; text-align:center; margin:-2px 0}
+.row .nm{overflow:hidden; text-overflow:ellipsis}
+.row.note.current{background:var(--accent); color:#fff}
+.row.file{display:flex; align-items:center; gap:6px; opacity:.85}
+.row.file .thumb{width:18px; height:18px; object-fit:cover; border-radius:3px; flex:none; background:#fff}
+.row.file .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row.folder.selected{box-shadow:inset 3px 0 0 var(--accent)}
+.row.folder.drop{outline:2px dashed #fff}
+.row.dragging{opacity:.4}
+#results{max-height:40%; overflow:auto; border-top:1px solid #ffffff22; padding-top:6px}
+#results:empty{display:none}
+#results h4{margin:2px 4px 6px; font-size:.8em; opacity:.7; font-weight:600}
+.result{padding:6px 8px; border-radius:6px; cursor:pointer; font-size:.85em}
+.result:hover{background:var(--side-hover)}
+.result .rname{font-weight:600}
+.result .snip{opacity:.75; font-size:.9em; margin-top:2px; overflow-wrap:anywhere}
+.result mark{color:#1f2328}
+
+/* ── Middle ── */
+.center{display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--panel)}
+.nhead{display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--border)}
+#taskBar{display:grid; gap:6px; padding:8px 14px 10px; border-bottom:1px solid var(--border); background:var(--bg)}
+#taskBar[hidden]{display:none}
+.center.no-note #taskBar{display:none}
+#taskBar .trow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:.9em}
+#taskBar label{display:flex; align-items:center; gap:6px; color:var(--muted)}
+#taskBar input[type=date],#taskBar #taskGroup{padding:3px 6px; color:var(--fg)}
+#taskBar #taskGroup{width:160px}
+#taskBar #taskTags{width:190px; padding:3px 6px; color:var(--fg)}
+#taskBar label.done{margin-left:auto; color:var(--fg); cursor:pointer; padding:2px 8px; border:1px solid var(--border); border-radius:999px; background:var(--panel)}
+#taskBar label.done:has(input:checked){background:#16a34a; border-color:#16a34a; color:#fff}
+#taskBar label.done input{accent-color:#16a34a; margin:0}
+#taskBar #taskEndClear{border:0; background:none; cursor:pointer; color:var(--muted); padding:2px 6px}
+#taskDesc{width:100%; resize:none; overflow:auto; border:1px solid var(--border); border-radius:6px; padding:6px 10px; background:var(--panel); color:var(--fg); line-height:1.5; min-height:34px}
+#taskDialog .dates{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+#taskDialog .muted{color:var(--muted)}
+#title{flex:1; min-width:0; font-size:1.15em; font-weight:700; border-color:transparent; background:transparent}
+#title:hover:not(:disabled),#title:focus{border-color:var(--border)}
+.seg{display:flex; gap:2px}
+.seg button{padding:4px 9px; font-size:.85em}
+.seg button[aria-pressed="true"]{background:var(--accent); color:#fff; border-color:var(--accent)}
+.status{font-size:.82em; color:var(--muted); white-space:nowrap}
+.panes{flex:1; display:grid; min-height:0}
+.center.mode-split .panes{grid-template-columns:1fr 1fr}
+.center.mode-edit #preview,.center.mode-preview #editor{display:none}
+#editor{min-height:0; min-width:0; height:100%; overflow:hidden; background:var(--panel)}
+.center.mode-split #editor{border-right:1px solid var(--border)}
+/* live preview */
+#editor .cm-hline{padding-top:.35em}
+#editor .cm-h1{padding-top:.6em} #editor .cm-h2{padding-top:.5em}
+#editor .cm-inline-code{background:var(--code-bg, #f3f4f6); border-radius:4px; padding:1px 3px}
+#editor .cm-codeblock{background:var(--code-bg, #f3f4f6); font-family:ui-monospace,Consolas,monospace; font-size:.92em}
+#editor .cm-content.ctrl-link,#editor .cm-content.ctrl-link *{cursor:pointer !important}
+.mermaid-box{margin:.6em 0; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--panel); overflow:auto; text-align:center; color:var(--muted); font-size:.85em}
+.mermaid-box svg{max-width:100%; height:auto}
+.mermaid-box.error{color:var(--danger); border-color:var(--danger); text-align:left; white-space:pre-wrap}
+#editor .cm-block{padding:2px 40px; cursor:text; font-size:inherit; line-height:1.6}
+#editor .cm-block > :first-child{margin-top:4px} #editor .cm-block > :last-child{margin-bottom:4px}
+#editor .cm-block:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+#editor .cm-quote{background:linear-gradient(var(--border),var(--border)) 40px 0/3px 100% no-repeat; padding-left:54px !important; color:var(--muted)}
+#editor .cm-fm{font-family:ui-monospace,Consolas,monospace; font-size:.82em; color:var(--muted); background:var(--code-bg, #f6f7f9)}
+#editor .cm-fm *{color:inherit !important; font-size:inherit !important; font-weight:400 !important}
+#editor .cm-hl{background:var(--mark, #fde68a); border-radius:3px}
+#editor .cm-tag{color:var(--accent); background:var(--accent-soft); border-radius:4px; padding:0 2px}
+#editor .cm-wl{color:var(--accent); cursor:pointer; text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent); text-underline-offset:3px}
+#editor .cm-wl.unresolved{opacity:.6; text-decoration-style:dashed}
+#editor .cm-wl-raw{color:var(--accent)}
+#editor .cm-link-text{color:var(--accent); text-decoration:underline; text-underline-offset:3px}
+#editor .cm-img{max-width:100%; border-radius:6px; vertical-align:top; display:inline-block; margin:2px 0; cursor:text}
+#editor .cm-task{width:15px; height:15px; vertical-align:-2px; margin:0 6px 0 0; cursor:pointer; accent-color:var(--accent)}
+#editor .cm-done{color:var(--muted)} #editor .cm-done .cm-task{opacity:.85}
+#editor .cm-bullet{color:var(--muted); display:inline-block; width:.8em; font-weight:700}
+#editor .cm-hr{display:inline-block; width:100%; height:0; border-top:2px solid var(--border); vertical-align:middle}
+#editor .cm-doc,.md a.doc{display:inline-block; padding:1px 8px; border:1px solid var(--border); border-radius:6px; background:var(--panel); color:var(--fg); cursor:pointer; text-decoration:none}
+#editor .cm-doc:hover,.md a.doc:hover{border-color:var(--accent); color:var(--accent)}
+#editor .cm-doc.unresolved,.md a.doc.unresolved{opacity:.6; border-style:dashed}
+.row.file .ficon{width:18px; text-align:center; flex:none}
+#editor .img-missing{display:inline-block; padding:2px 8px; border:1px dashed var(--border); border-radius:6px; color:var(--muted); font-size:.85em}
+#preview{overflow:auto; padding:24px 40px; min-width:0}
+.center.mode-split #preview{padding:24px 32px}
+#welcome{flex:1; overflow:auto; padding:40px max(24px, calc((100% - 640px) / 2))}
+#welcome h2{margin-top:0}
+#welcome .recent button{display:flex; justify-content:space-between; width:100%; text-align:left; margin:4px 0; gap:12px}
+#welcome .recent .when{color:var(--muted); font-size:.85em; white-space:nowrap}
+.center.no-note .nhead > :not(.status),.center.no-note .panes{display:none}
+.center:not(.no-note) #welcome{display:none}
+
+/* ── Markdown preview ── */
+.md{line-height:1.7; font-size:15px; overflow-wrap:anywhere}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{line-height:1.3; margin:1.2em 0 .5em}
+.md h1{font-size:1.8em} .md h2{font-size:1.45em; border-bottom:1px solid var(--border); padding-bottom:.2em} .md h3{font-size:1.2em}
+.md > :first-child{margin-top:0}
+.md p{margin:.6em 0}
+.md a{color:var(--accent)}
+.md a.wikilink{text-decoration:none; border-bottom:1px solid transparent}
+.md a.wikilink:hover{border-bottom-color:var(--accent)}
+.md a.wikilink.unresolved{opacity:.6; border-bottom:1px dashed var(--accent)}
+.md a.tag{display:inline-block; padding:0 7px; border-radius:10px; background:var(--accent-soft); text-decoration:none; font-size:.9em}
+.md a.ext .bmicon{width:14px; height:14px; vertical-align:-2px; margin-right:3px; object-fit:contain}
+.md code{background:var(--code-bg); padding:1px 5px; border-radius:4px; font-size:.9em; font-family:ui-monospace,Consolas,monospace}
+.md pre{background:var(--code-bg); padding:12px 14px; border-radius:8px; overflow:auto}
+.md pre code{background:none; padding:0}
+.md blockquote{margin:.8em 0; padding:.2em 1em; border-left:4px solid var(--border); color:var(--muted)}
+.md hr{border:0; border-top:1px solid var(--border); margin:1.5em 0}
+.md img{max-width:100%; border-radius:6px}
+.md img.att{cursor:zoom-in; display:inline-block; vertical-align:top}
+.md .img-missing{display:inline-block; padding:6px 10px; border:1px dashed var(--border); border-radius:6px; color:var(--muted); font-size:.85em}
+#lightbox{position:fixed; inset:0; z-index:50; background:#000c; display:none; place-items:center; cursor:zoom-out}
+#lightbox.show{display:grid}
+#lightbox img{max-width:94vw; max-height:90vh; border-radius:6px; box-shadow:0 10px 40px #0008; background:#fff}
+#promptText{white-space:pre-line}
+#lightbox .lb-del{position:fixed; top:14px; right:14px; border:0; border-radius:8px; padding:8px 14px; background:#dc2626; color:#fff; font-size:.9em; cursor:pointer}
+#lightbox .lb-del:hover{background:#b91c1c}
+.row.folder{display:flex; align-items:center}
+.row.folder .del{margin-left:auto; flex:none; border:0; background:none; cursor:pointer; padding:0 2px; opacity:0; font-size:.95em}
+.row.folder:hover .del,.row.folder .del:focus{opacity:.75}
+.row.folder .del:hover{opacity:1}
+.row.file .del{margin-left:auto; flex:none; border:0; background:none; cursor:pointer; padding:0 2px; opacity:0; font-size:.95em}
+.row.file:hover .del,.row.file .del:focus{opacity:.75}
+.row.file .del:hover{opacity:1}
+#lightbox .cap{position:fixed; bottom:14px; left:0; right:0; text-align:center; color:#fff; font-size:.85em; opacity:.8}
+.cm-editor.dropping{outline:2px dashed var(--accent); outline-offset:-6px}
+.md table{border-collapse:collapse; margin:.8em 0; display:block; overflow:auto}
+.md th,.md td{border:1px solid var(--border); padding:5px 10px}
+.md th{background:var(--code-bg)}
+.md ul,.md ol{padding-left:1.6em; margin:.5em 0}
+.md ul.contains-task{list-style:none; padding-left:.4em}
+.md li.task{display:block}
+.md li.task > input{margin:0 6px 0 0; vertical-align:-1px; cursor:pointer}
+.md li.task.done > span{text-decoration:line-through; opacity:.6}
+.md .callout{--c:#3b82f6; margin:.8em 0; border-left:4px solid var(--c); background:color-mix(in srgb,var(--c) 10%,transparent); border-radius:6px; padding:8px 12px}
+.md .callout-title{font-weight:700; color:var(--c)}
+.md .callout-body > :last-child{margin-bottom:0}
+.md .callout[data-callout=tip],.md .callout[data-callout=hint],.md .callout[data-callout=success],.md .callout[data-callout=check],.md .callout[data-callout=done]{--c:#16a34a}
+.md .callout[data-callout=warning],.md .callout[data-callout=caution],.md .callout[data-callout=attention],.md .callout[data-callout=question],.md .callout[data-callout=help],.md .callout[data-callout=faq]{--c:#d97706}
+.md .callout[data-callout=danger],.md .callout[data-callout=error],.md .callout[data-callout=bug],.md .callout[data-callout=failure],.md .callout[data-callout=fail]{--c:#dc2626}
+.md .callout[data-callout=example],.md .callout[data-callout=abstract],.md .callout[data-callout=summary],.md .callout[data-callout=tldr]{--c:#7c3aed}
+.md .callout[data-callout=quote],.md .callout[data-callout=cite]{--c:#6b7280}
+.md .embed{border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:6px; padding:8px 14px; margin:.8em 0; background:var(--bg)}
+.md .embed-title{font-size:.85em; color:var(--muted); margin-bottom:4px}
+.md table.props{display:table; font-size:.85em; margin:0 0 1em; color:var(--muted)}
+.md table.props td{border:0; border-bottom:1px solid var(--border); padding:3px 10px 3px 0}
+.md table.props td:first-child{font-weight:600}
+
+/* ── Right column ── */
+.right{border-left:1px solid var(--border); background:var(--bg); overflow:auto; padding:12px; min-height:0}
+.right h4{margin:14px 0 6px; font-size:.85em; color:var(--muted)}
+.right h4:first-child{margin-top:0}
+.right .item{display:block; width:100%; text-align:left; border:0; background:none; padding:6px 8px; border-radius:6px; font-size:.88em; color:inherit; text-decoration:none; cursor:pointer}
+.right .item:hover{background:var(--accent-soft)}
+.right .item .snip{display:block; color:var(--muted); font-size:.85em; margin-top:2px; overflow-wrap:anywhere}
+.right .item.unresolved{opacity:.6}
+.right .item img{width:16px; height:16px; vertical-align:-3px; margin-right:6px; object-fit:contain}
+.right .none{color:var(--muted); font-size:.85em; padding:2px 8px}
+.right .tags{display:flex; flex-wrap:wrap; gap:4px; padding:0 4px}
+.right details.cheat{margin-top:16px; border-top:1px solid var(--border); padding-top:10px}
+.right details.cheat summary{cursor:pointer; font-size:.85em; font-weight:600; color:var(--muted); list-style:none}
+.right details.cheat summary::before{content:"▸ "} .right details.cheat[open] summary::before{content:"▾ "}
+.right .cheat .hint{font-size:.75em; color:var(--muted); margin:6px 4px}
+.right .cheat-row{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px; align-items:center; width:100%; text-align:left;
+  border:0; background:none; padding:5px 6px; border-radius:6px; color:inherit; font-size:.82em; cursor:pointer}
+.right .cheat-row:hover:not(:disabled){background:var(--accent-soft)}
+.right .cheat-row:disabled{cursor:default}
+.right .cheat-row code{font-family:ui-monospace,Consolas,monospace; background:var(--panel); border:1px solid var(--border); border-radius:4px; padding:1px 5px; white-space:pre; overflow:hidden; text-overflow:ellipsis}
+.right .cheat-row span{color:var(--muted)}
+.right .tags button{padding:2px 8px; border-radius:10px; font-size:.82em; background:var(--accent-soft); border-color:transparent}
+
+/* ── Autocomplete ── */
+#ac{position:fixed; z-index:20; min-width:240px; max-width:420px; max-height:320px; overflow:auto; background:var(--panel); border:1px solid var(--border); border-radius:8px; box-shadow:0 10px 30px #00000033; padding:4px}
+#ac[hidden]{display:none}
+.ac-item{display:flex; gap:8px; align-items:baseline; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:.9em}
+.ac-item.sel{background:var(--accent); color:#fff}
+.ac-item .sub{margin-left:auto; font-size:.8em; opacity:.65; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%}
+
+/* ── Link graph ── */
+#graph{position:fixed; inset:0; z-index:30; background:var(--bg)}
+#graph[hidden]{display:none}
+#graph canvas{width:100%; height:100%; display:block; cursor:grab}
+#graph .gbar{position:absolute; top:12px; left:12px; right:12px; display:flex; gap:12px; align-items:center; pointer-events:none}
+#graph .gbar > *{pointer-events:auto}
+#graph .gbar .ttl{font-weight:700; margin-right:auto; background:var(--panel); padding:6px 12px; border-radius:8px; border:1px solid var(--border)}
+#graph label{background:var(--panel); padding:6px 10px; border-radius:8px; border:1px solid var(--border); font-size:.9em}
+
+/* ── Dialogs, toast ── */
+dialog{border:1px solid var(--border); border-radius:12px; background:var(--panel); color:var(--fg); padding:18px; width:min(440px,92vw)}
+dialog::backdrop{background:#0006}
+dialog form{display:grid; gap:10px}
+dialog label{display:grid; gap:4px; font-size:.9em}
+dialog menu{display:flex; justify-content:flex-end; gap:8px; margin:6px 0 0; padding:0}
+dialog h3{margin:0}
+#trashDialog{width:min(720px,94vw); max-height:86vh; overflow:auto; padding:16px 18px}
+#trashDialog .trash-head{display:flex; justify-content:space-between; align-items:center}
+#trashDialog .x{border:0; background:none; font-size:1.1em; cursor:pointer; color:inherit}
+#trashDialog .muted{color:var(--muted)}
+#trashDialog .trash-note{font-size:.82em; margin:6px 0 12px}
+.titem{display:grid; grid-template-columns:44px 1fr auto; gap:10px; align-items:center; padding:8px 6px; border-top:1px solid var(--border)}
+.titem .ico{width:44px; height:44px; display:grid; place-items:center; font-size:1.5em; border-radius:6px; background:var(--bg); overflow:hidden}
+.titem .ico img{width:100%; height:100%; object-fit:cover; cursor:zoom-in}
+.titem .name{font-weight:600; overflow-wrap:anywhere}
+.titem .meta{font-size:.8em; color:var(--muted); overflow-wrap:anywhere}
+.titem .btns{display:flex; gap:6px}
+.titem .peek{grid-column:1/-1; margin:0; max-height:260px; overflow:auto; white-space:pre-wrap; font-size:.82em; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:8px 10px}
+.titem .peek img{max-width:100%; max-height:240px; display:block; margin:auto}
+#toast{position:fixed; left:50%; bottom:20px; translate:-50% 0; background:#111; color:#fff; padding:10px 14px; border-radius:8px; display:none; gap:12px; align-items:center; z-index:40; max-width:90vw}
+#toast.show{display:flex}
+#toast button{background:none; color:#93c5fd; border:0}
+.notice{display:grid; place-items:center; padding:24px}
+
+/* ── Print (🖨️ button / Ctrl+P): prints only #printArea, always in light colours ── */
+#printArea{display:none}
+@media print{
+  @page{margin:16mm 14mm}
+  :root{--bg:#fff; --panel:#fff; --fg:#000; --muted:#555; --border:#ccc; --mark:#fde68a; --code-bg:#f3f4f6; --accent:#1d4ed8; --accent-soft:#1d4ed81a; color-scheme:light}
+  body.printing,html:has(body.printing){height:auto !important; overflow:visible !important; background:#fff !important; color:#000}
+  body.printing{display:block !important}
+  body.printing > :not(#printArea){display:none !important}
+  #printArea{display:block}
+  #printArea .md{font-size:11pt}
+  #printArea .md pre,#printArea .md pre code{white-space:pre-wrap; overflow:visible}
+  #printArea .md table{display:table; overflow:visible}
+  #printArea .md img{max-height:240mm; break-inside:avoid}
+  #printArea .md h1,#printArea .md h2,#printArea .md h3,#printArea .md h4{break-after:avoid}
+  #printArea .md pre,#printArea .md blockquote,#printArea .md .callout,#printArea .mermaid-box,#printArea tr{break-inside:avoid}
+  #printArea .md a{color:inherit; text-decoration:none}
+  #printArea .md a.ext[href^="http"]::after{content:" (" attr(href) ")"; font-size:.8em; color:var(--muted); overflow-wrap:anywhere}
+  #printArea .md li.task > input{accent-color:#000}
+  #printArea .mermaid-box{border:0; padding:0}
+  #printArea .p-title{font-size:20pt; margin:0 0 4px}
+  #printArea .p-sub{color:var(--muted); font-size:9pt; margin:0 0 10px}
+  #printArea .p-meta{border-collapse:collapse; margin:0 0 14px; font-size:10pt}
+  #printArea .p-meta th{text-align:left; padding:3px 14px 3px 0; color:var(--muted); font-weight:600; vertical-align:top; white-space:nowrap}
+  #printArea .p-meta td{padding:3px 0; white-space:pre-wrap}
+  #printArea .p-done{display:inline-block; padding:0 8px; border:1px solid #000; border-radius:999px; font-size:.9em}
+  #printArea hr.p-sep{border:0; border-top:1.5px solid #000; margin:0 0 16px}
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Switch page">
+  <a href="/home">🏠 Home</a>
+  <a href="/">🔖 Bookmarks</a>
+  <a href="/notes" aria-current="page">📝 Notes</a>
+  <a href="/timeline">📊 Timeline</a>
+</nav>
+
+<div class="app">
+  <aside class="left" aria-label="Note list">
+    <input id="search" type="search" placeholder="Search notes (#tag)" aria-label="Search notes">
+    <div class="tools">
+      <button type="button" id="newNoteBtn">＋ Note</button>
+      <button type="button" id="newTaskBtn">＋ Task</button>
+      <button type="button" id="newFolderBtn">＋ Folder</button>
+      <button type="button" id="dailyBtn">📅 Today's note</button>
+      <button type="button" id="graphBtn">🕸 Graph</button>
+      <button type="button" id="trashBtn">🗑️ Trash</button>
+    </div>
+    <div id="tree" role="tree"></div>
+    <div id="results"></div>
+  </aside>
+
+  <main class="center no-note mode-split" id="center">
+    <div class="tabbar">
+      <button type="button" class="side" id="leftBtn" title="Show / hide left panel">☰</button>
+      <div id="tabs" role="tablist" aria-label="Open notes"></div>
+      <button type="button" class="side" id="rightBtn" title="Show / hide right panel">⟩</button>
+    </div>
+    <div class="nhead">
+      <input id="title" aria-label="Note name (changing it renames the file)" spellcheck="false" title="">
+      <span class="seg" role="group" aria-label="View mode" hidden>
+        <button type="button" data-mode="edit">Edit</button>
+        <button type="button" data-mode="split">Split</button>
+        <button type="button" data-mode="preview">Preview</button>
+      </span>
+      <button type="button" id="toTaskBtn" title="Convert this note to a task (start date required)" hidden>📌 Convert to task</button>
+      <button type="button" id="toNoteBtn" title="Turn back into a normal note; dates etc. stay in the file and are filled in again if you convert it to a task later" hidden>📝 Convert to note</button>
+      <button type="button" id="printBtn" title="Print (Ctrl+P)">🖨️</button>
+      <button type="button" id="deleteBtn" class="danger" title="Delete (move to .trash)">🗑️</button>
+      <span id="status" class="status"></span>
+    </div>
+    <div id="taskBar" hidden>
+      <div class="trow">
+        <label>Group <input id="taskGroup" list="groupList" placeholder="(ungrouped)" autocomplete="off" maxlength="80"></label>
+        <label>Tags <input id="taskTags" placeholder="#TIA #PRD" autocomplete="off" spellcheck="false" title="Space-separated; used for filtering on Home and Timeline"></label>
+        <label>Start <input type="date" id="taskStart" required></label>
+        <span class="muted">→</span>
+        <label>End <input type="date" id="taskEnd"></label>
+        <button type="button" id="taskEndClear" title="Clear end date">✕</button>
+        <label class="done" title="Tick when done"><input type="checkbox" id="taskDone"> Completed</label>
+      </div>
+      <textarea id="taskDesc" rows="1" placeholder="Description" aria-label="Task description"></textarea>
+    </div>
+    <div class="panes">
+      <div id="editor"></div>
+      <div id="preview" class="md"></div>
+    </div>
+    <div id="welcome"></div>
+  </main>
+
+  <div id="lightbox" role="dialog" aria-label="Enlarged image"><img alt=""><div class="cap"></div><button type="button" class="lb-del" hidden>🗑️ Delete this image</button></div>
+  <aside class="right" aria-label="Links and tags"><div id="rightBody"></div></aside>
+</div>
+
+<div id="ac" hidden role="listbox"></div>
+
+<div id="graph" hidden>
+  <canvas id="graphCanvas"></canvas>
+  <div class="gbar">
+    <span class="ttl">🕸 Graph</span>
+    <label><input type="checkbox" id="graphLocal"> Only show around the current note (2 levels)</label>
+    <button type="button" id="graphClose">✕ Close</button>
+  </div>
+</div>
+
+<datalist id="groupList"></datalist>
+<dialog id="taskDialog" aria-labelledby="taskHeading">
+  <form method="dialog" id="taskForm">
+    <h3 id="taskHeading">＋ New task</h3>
+    <label id="taskTitleLbl">Title<input name="title" required autocomplete="off"></label>
+    <label>Group (optional; the timeline groups tasks by Group)<input name="group" list="groupList" autocomplete="off" maxlength="80"></label>
+    <div class="dates">
+      <label>Start date<input type="date" name="start" required></label>
+      <label>End date (optional)<input type="date" name="end"></label>
+    </div>
+    <label>Tags (optional; space-separated)<input name="tags" placeholder="#TIA #PRD" autocomplete="off" spellcheck="false"></label>
+    <p class="muted" id="taskWhere" style="margin:0; font-size:.82em"></p>
+    <menu><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary" id="taskOk">Create</button></menu>
+  </form>
+</dialog>
+<dialog id="trashDialog" aria-labelledby="trashHeading">
+  <div class="trash-head"><h3 id="trashHeading">🗑️ Trash</h3><button type="button" class="x" aria-label="Close">✕</button></div>
+  <p class="muted trash-note">Deleted notes and images go to notes/.trash. “Restore” moves them back to where they were (renamed automatically if a file with the same name exists). To delete permanently, remove the files in .trash using File Explorer.</p>
+  <div id="trashList"></div>
+</dialog>
+<dialog id="promptDialog">
+  <form method="dialog">
+    <h3 id="promptHeading"></h3>
+    <p id="promptText" hidden></p>
+    <label id="promptLabel"><input name="value"></label>
+    <menu id="promptMenu"></menu>
+  </form>
+</dialog>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<div id="toast" role="status"><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<script type="module">
+import * as CM from "/vendor/codemirror.js";
+import { t, tErr, locale, translateDom, langPicker } from "/i18n.js";
+// Notes still work if the shared module cannot load (local service not restarted): just no Ctrl+K search or "recently opened"
+const { initPalette, recordRecent, renameRecent, parseTags } = await import("/shared.js").catch((e) => { console.warn("shared.js", e); return ({
+  parseTags: (s) => [...new Set(String(Array.isArray(s) ? s.join(" ") : s ?? "").replace(/^\s*\[|\]\s*$/g, "").split(/[\s,]+/).map((x) => x.replace(/^#+/, "").replace(/^["']|["']$/g, "")).filter(Boolean))].slice(0, 20),
+  tagsMatch: (tags, want, prefix = false) => want.every((w) => (tags || []).some((x) => (prefix ? x.toLowerCase().startsWith(w.toLowerCase()) : x.toLowerCase() === w.toLowerCase()))),
+  recordRecent: () => {}, renameRecent: () => {}, initPalette: () => {}, noteTags: () => [], fmTags: () => [],
+}); });
+translateDom();
+document.querySelector(".topnav").append(langPicker());
+// ═════════ Helpers ═════════
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const IMG_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i;   // image attachments
+const DOC_EXT_RE = /\.(pdf|docx|xlsx|csv|pptx|txt|rtf|vsdx|msg|eml)$/i;   // document attachments: opened with a desktop app (legacy doc/xls/ppt, which can carry macros, are excluded)
+const isAttach = (n) => IMG_EXT_RE.test(n) || DOC_EXT_RE.test(n);
+const docIcon = (n) => (/\.pdf$/i.test(n) ? "📕" : /\.(xlsx|csv)$/i.test(n) ? "📗" : /\.pptx$/i.test(n) ? "📙" : /\.docx$/i.test(n) ? "📘" : "📄");
+/** Ask the local service to open a document inside notes with the default app (Acrobat, Excel…) */
+async function openDoc(path) {
+  if (!path) { toast(t("File not found in the notes folder")); return; }
+  const r = await api("/api/open", { method: "POST", body: { path } }).catch((e) => ({ ok: false, j: { error: e.message } }));
+  toast(r.ok ? t("Opening “{name}”…", { name: fileName(path) }) : t("Couldn't open: {err}", { err: r.j.error || r.status }));
+}
+const splitOnce = (s, ch) => { const i = s.indexOf(ch); return i < 0 ? [s, undefined] : [s.slice(0, i), s.slice(i + 1)]; };
+const baseName = (p) => p.split("/").pop().replace(/\.md$/i, "");
+const folderOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+const joinPath = (a, b) => (a ? a + "/" + b : b);
+const slug = (s) => String(s).trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
+
+/** Create a DOM element: string children are always plain text (safe) */
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat().filter((x) => x != null && x !== false));
+  return el;
+}
+
+/** Accept http/https only (same as the Bookmarks page) */
+function safeUrl(raw) {
+  if (!raw) return null;
+  let s = String(raw).trim();
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
+  try { const u = new URL(s); return u.protocol === "http:" || u.protocol === "https:" ? u.href : null; } catch { return null; }
+}
+/** Markdown links: only http / https / mailto */
+function safeHref(raw) {
+  try { const u = new URL(String(raw).trim()); return ["http:", "https:", "mailto:"].includes(u.protocol) ? u.href : null; } catch { return null; }
+}
+/** Bookmark icons: data:image only (no remote URLs, so no third party learns which bookmarks you have) */
+function dataIcon(raw) {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  return /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|jpg|gif|webp|avif|bmp);/i.test(s) ? s : null;
+}
+/** Images you write yourself in a note (![](url)): only http / https / data:image */
+function safeImg(raw) {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  if (/^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|jpg|gif|webp|avif|bmp);/i.test(s)) return s;
+  try { const u = new URL(s); return u.protocol === "https:" || u.protocol === "http:" ? u.href : null; } catch { return null; }
+}
+/** Decide "same URL": ignores http/https, www., domain case and a trailing / (same as the Bookmarks page) */
+function urlKey(url) {
+  const u = new URL(url);
+  const path = u.pathname.replace(/\/+$/, "");
+  return u.hostname.toLowerCase().replace(/^www\./, "") + (u.port ? ":" + u.port : "") + path + u.search + (u.hash.length > 1 ? u.hash : "");
+}
+const urlKeySafe = (url) => { try { return urlKey(url); } catch { return null; } };
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
+/** Clean a file name: disallowed characters become -, at most 100 characters */
+const sanitizeName = (s) => String(s ?? "").replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/[\x00-\x1f]/g, "")
+  .trim().replace(/^\.+/, "").slice(0, 100).replace(/[. ]+$/, "").trim();
+const mdUrl = (url) => url.replace(/\)/g, "%29").replace(/ /g, "%20");
+
+async function api(path, opts = {}) {
+  const init = { cache: "no-store", method: opts.method || "GET" };
+  if (init.method !== "GET") init.headers = { "x-mybookmarks": "1" };
+  if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers["content-type"] = "application/json"; }
+  const r = await fetch(path, init);
+  const j = await r.json().catch(() => ({}));
+  if (j && typeof j.error === "string") j.error = tErr(j);
+  return { status: r.status, ok: r.ok && j.ok !== false, j };
+}
+
+// ── Toast and dialogs (same as the Bookmarks page) ──
+let undoFn = null, toastTimer;
+function toast(msg, undo) {
+  undoFn = undo ?? null;
+  $("#toastText").textContent = msg;
+  $("#toastUndo").hidden = !undo;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("#toast").classList.remove("show"); undoFn = null; }, 7000);
+}
+$("#toastUndo").onclick = () => { undoFn?.(); undoFn = null; $("#toast").classList.remove("show"); };
+
+function ask({ heading, text, input, okText = t("OK"), danger = false }) {
+  const dlg = $("#promptDialog");
+  $("#promptHeading").textContent = heading;
+  $("#promptText").hidden = !text; $("#promptText").textContent = text ?? "";
+  $("#promptLabel").hidden = input === undefined;
+  const field = dlg.querySelector('input[name="value"]');
+  field.value = input ?? ""; field.required = input !== undefined;
+  const mk = (label, value, cls) => { const b = h("button", { value, class: cls, text: label }); if (value === "cancel") b.formNoValidate = true; return b; };
+  $("#promptMenu").replaceChildren(mk(t("Cancel"), "cancel"), mk(okText, "ok", danger ? "primary danger" : "primary"));
+  dlg.returnValue = "";
+  dlg.showModal();
+  if (input !== undefined) field.select();
+  return new Promise((res) => dlg.addEventListener("close", () => res({ action: dlg.returnValue || "cancel", value: field.value.trim() }), { once: true }));
+}
+
+/** Put text into el, wrapping the parts that match q in <mark> (without innerHTML) */
+function setHighlighted(el, text, q) {
+  if (!q) { el.textContent = text; return; }
+  const lower = text.toLowerCase(), parts = [];
+  let i = 0, j;
+  while ((j = lower.indexOf(q, i)) !== -1) {
+    if (j > i) parts.push(text.slice(i, j));
+    parts.push(h("mark", { text: text.slice(j, j + q.length) }));
+    i = j + q.length;
+  }
+  parts.push(text.slice(i));
+  el.replaceChildren(...parts);
+}
+
+// ═════════ State ═════════
+const notes = new Map();              // path → { path, rev, mtime, text }
+let folders = new Set();
+let files = new Set();                              // images inside notes (relative paths)
+let bookmarks = [], bmByKey = new Map();
+let current = null;
+let dirty = false, editVersion = 0, saveState = "saved";
+let selectedFolder = "";
+const expanded = new Set(JSON.parse(localStorage.getItem("nt.expanded") || "[]"));
+const saveExpanded = () => localStorage.setItem("nt.expanded", JSON.stringify([...expanded]));
+// Split / Preview are hidden: always use "Edit" (live preview). To bring them back, remove hidden from .seg and change this line back
+let mode = "edit";
+let lastNonPreview = mode === "preview" ? "split" : mode;
+let nameIndex = new Map();            // lower-case file name → [path]
+let idx = new Map();                  // path → { links, tags, urls }
+// ═════════ Editor: CodeMirror 6 (vendor/codemirror.js) + Obsidian-style live preview ═════════
+// "editor" is an adapter that behaves much like the old textarea (value, selectionStart, setSelectionRange, addEventListener…),
+// so the rest of the code did not need to change. "Edit" mode turns on live preview (syntax is hidden when the cursor is not on that line); "Split" mode shows the source.
+const { EditorState, EditorView, Compartment, Prec, Annotation, Decoration, ViewPlugin, WidgetType, keymap, drawSelection,
+  history: cmHistory, historyKeymap, defaultKeymap, search, searchKeymap, Language, defineLanguageFacet, LanguageSupport,
+  syntaxTree, syntaxHighlighting, HighlightStyle, markdownParser, GFM, tags: T, StateField } = CM;
+
+const mdLanguage = new LanguageSupport(new Language(defineLanguageFacet({}), markdownParser.configure([GFM]), [], "markdown"));
+const mdHighlight = HighlightStyle.define([
+  { tag: T.heading1, fontSize: "1.6em", fontWeight: "700" },
+  { tag: T.heading2, fontSize: "1.35em", fontWeight: "700" },
+  { tag: T.heading3, fontSize: "1.15em", fontWeight: "700" },
+  { tag: [T.heading4, T.heading5, T.heading6], fontWeight: "700" },
+  { tag: T.strong, fontWeight: "700" },
+  { tag: T.emphasis, fontStyle: "italic" },
+  { tag: T.strikethrough, textDecoration: "line-through" },
+  { tag: T.monospace, fontFamily: "ui-monospace,Consolas,monospace", fontSize: ".92em" },
+  { tag: [T.link, T.url], color: "var(--accent)" },
+  { tag: T.quote, color: "var(--muted)" },
+  { tag: [T.processingInstruction, T.contentSeparator, T.labelName, T.meta], color: "var(--muted)" },
+]);
+
+const External = Annotation.define();      // content changed by code (load, external update): not treated as typing
+const liveComp = new Compartment();
+let liveOn = false, liveVer = 0;
+
+// ── Widgets for live preview ──
+class CheckboxWidget extends WidgetType {
+  constructor(checked) { super(); this.checked = checked; }
+  eq(o) { return o.checked === this.checked; }
+  toDOM(view) {
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.className = "cm-task"; box.checked = this.checked;
+    box.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      const line = view.state.doc.lineAt(view.posAtDOM(box));
+      const m = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/.exec(line.text);
+      if (m) view.dispatch({ changes: { from: line.from + m[1].length, to: line.from + m[1].length + 1, insert: m[2] === " " ? "x" : " " }, userEvent: "input" });
+    });
+    return box;
+  }
+  ignoreEvent() { return true; }
+}
+class TextWidget extends WidgetType {          // bullets, horizontal rules
+  constructor(cls, text) { super(); this.cls = cls; this.text = text; }
+  eq(o) { return o.cls === this.cls && o.text === this.text; }
+  toDOM() { const s = document.createElement("span"); s.className = this.cls; s.textContent = this.text; return s; }
+}
+class DocWidget extends WidgetType {           // ![[file.pdf]], [[file.xlsx]]: click to open with a desktop app
+  constructor(name, label) { super(); Object.assign(this, { name, label }); }
+  eq(o) { return o.name === this.name && o.label === this.label; }
+  toDOM() {
+    const path = resolveFile(this.name, current);
+    const a = document.createElement("span");
+    a.className = "cm-doc" + (path ? "" : " unresolved");
+    a.textContent = docIcon(this.name) + " " + this.label;
+    a.title = path ? t("Click to open in a desktop app") : t("File not found in the notes folder");
+    a.addEventListener("mousedown", (e) => { e.preventDefault(); openDoc(path); });
+    return a;
+  }
+  ignoreEvent() { return true; }
+}
+class WikiWidget extends WidgetType {          // [[note|alias]]: click to open
+  constructor(target, heading, label, resolved) { super(); Object.assign(this, { target, heading, label, resolved }); }
+  eq(o) { return o.target === this.target && o.heading === this.heading && o.label === this.label && o.resolved === this.resolved; }
+  toDOM() {
+    const a = document.createElement("span");
+    a.className = "cm-wl" + (this.resolved ? "" : " unresolved");
+    a.textContent = this.label;
+    a.title = this.resolved ? t("Click to open") : t("Note doesn't exist yet — click to create");
+    a.addEventListener("mousedown", (e) => { e.preventDefault(); openOrCreate(this.target, this.heading); });
+    return a;
+  }
+  ignoreEvent() { return true; }
+}
+class ImageWidget extends WidgetType {
+  constructor(src, alt, width, height) { super(); Object.assign(this, { src, alt, width, height }); }
+  eq(o) { return o.src === this.src && o.alt === this.alt && o.width === this.width && o.height === this.height; }
+  toDOM() {
+    if (!this.src) { const s = document.createElement("span"); s.className = "img-missing"; s.textContent = t("🖼️ Not found: {name}", { name: this.alt }); return s; }
+    const img = document.createElement("img");
+    img.className = "cm-img"; img.src = this.src; img.alt = this.alt; img.title = t("Click to edit; double-click to enlarge");
+    if (this.width) img.width = this.width;
+    if (this.height) img.height = this.height;
+    img.addEventListener("dblclick", (e) => { e.preventDefault(); openLightbox(this.src, this.alt); });
+    return img;
+  }
+  ignoreEvent(e) { return e.type === "dblclick"; }
+}
+
+/** ![[image.png|300]] or ![alt](url) → image URL and size */
+function imageFor(target, alias, wiki) {
+  const size = /^\s*(\d+)(?:x(\d+))?\s*$/.exec(alias || "");
+  const name = target.trim();
+  let src = null;
+  if (wiki || (!/^[a-z][a-z0-9+.-]*:/i.test(name) && IMG_EXT_RE.test(name.split(/[?#]/)[0]))) {
+    const p = resolveFile(name.split(/[?#]/)[0], current);
+    src = p ? fileUrl(p) : null;
+  } else src = safeImg(name);
+  return new ImageWidget(src, size ? fileName(name) : (alias?.trim() || fileName(name)), size ? +size[1] : 0, size && size[2] ? +size[2] : 0);
+}
+
+function buildLive(view) {
+  const { state } = view, doc = state.doc, deco = [];
+  const active = new Set();
+  if (view.hasFocus) for (const r of state.selection.ranges) for (let i = doc.lineAt(r.from).number; i <= doc.lineAt(r.to).number; i++) active.add(i);
+  const act = (from, to = from) => { for (let i = doc.lineAt(from).number; i <= doc.lineAt(to).number; i++) if (active.has(i)) return true; return false; };
+  const touches = (from, to) => state.selection.ranges.some((r) => r.to >= from && r.from <= to) && view.hasFocus;
+  const hide = (from, to) => { if (to > from) deco.push(Decoration.replace({}).range(from, to)); };
+  const mark = (cls, from, to) => { if (to > from) deco.push(Decoration.mark({ class: cls }).range(from, to)); };
+  const lineCls = (cls, from, to) => { for (let p = from; p <= to;) { const l = doc.lineAt(p); deco.push(Decoration.line({ class: cls }).range(l.from)); p = l.to + 1; } };
+  const code = [];
+  const inCode = (from, to) => code.some(([a, b]) => from < b && to > a);
+  // Frontmatter at the top (--- … ---): shown as a properties block, not as a heading / rule
+  const fm = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/.exec(doc.sliceString(0, Math.min(doc.length, 20000)));
+  if (fm) { code.push([0, fm[0].length]); lineCls("cm-fm", 0, fm[0].length); }
+
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(state).iterate({ from, to, enter: (n) => {
+      const name = n.name;
+      if (fm && n.from < fm[0].length && name !== "Document") return n.to <= fm[0].length ? false : undefined;
+      if (name === "FencedCode" || name === "CodeBlock") { code.push([n.from, n.to]); lineCls("cm-codeblock", n.from, n.to); return false; }
+      if (name === "InlineCode") { code.push([n.from, n.to]); mark("cm-inline-code", n.from, n.to); return; }
+      if (/^ATXHeading[1-6]$/.test(name)) { lineCls("cm-hline cm-h" + name.slice(-1), n.from, n.from); return; }
+      if (name === "Blockquote") { lineCls("cm-quote", n.from, n.to); return; }
+      if (act(n.from, n.to)) return;                 // cursor on this line: show the source
+      switch (name) {
+        case "HeaderMark": { const end = doc.sliceString(n.to, n.to + 1) === " " ? n.to + 1 : n.to; hide(n.from, end); break; }
+        case "EmphasisMark": case "StrikethroughMark": hide(n.from, n.to); break;
+        case "CodeMark": if (n.node.parent?.name === "InlineCode") hide(n.from, n.to); break;
+        case "QuoteMark": { const end = doc.sliceString(n.to, n.to + 1) === " " ? n.to + 1 : n.to; hide(n.from, end); break; }
+        case "HorizontalRule": deco.push(Decoration.replace({ widget: new TextWidget("cm-hr", "") }).range(n.from, n.to)); break;
+        case "ListMark": {
+          const item = n.node.parent, task = item?.getChild("Task");
+          if (task || !/^[-*+]$/.test(doc.sliceString(n.from, n.to))) break;
+          deco.push(Decoration.replace({ widget: new TextWidget("cm-bullet", "•") }).range(n.from, n.to));
+          break;
+        }
+        case "Link": {
+          const marks = n.node.getChildren("LinkMark");
+          if (marks.length >= 2 && doc.sliceString(n.from, n.from + 1) === "[") {
+            hide(n.from, n.from + 1); mark("cm-link-text", n.from + 1, marks[1].from); hide(marks[1].from, n.to);
+          }
+          return false;
+        }
+        case "Image": {
+          const url = n.node.getChild("URL");
+          const alt = doc.sliceString(n.from + 2, (n.node.getChildren("LinkMark")[1] || n).from);
+          if (url) deco.push(Decoration.replace({ widget: imageFor(doc.sliceString(url.from, url.to), alt, false) }).range(n.from, n.to));
+          return false;
+        }
+      }
+    } });
+    // checkbox: becomes a real checkbox whenever the cursor is not touching "- [ ]" (still shown while typing on the same line)
+    for (let p = from; p <= to;) {
+      const l = doc.lineAt(p);
+      const m = /^(\s*)((?:[-*+]|\d+[.)])\s+\[([ xX])\])/.exec(l.text);
+      if (m && !inCode(l.from, l.to)) {
+        const a = l.from + m[1].length, b = a + m[2].length;
+        if (!touches(a, b + 1)) deco.push(Decoration.replace({ widget: new CheckboxWidget(m[3] !== " ") }).range(a, b));
+        if (m[3] !== " ") deco.push(Decoration.line({ class: "cm-done" }).range(l.from));
+      }
+      // [[links]], ![[embeds]], ==highlight==, #tags
+      for (const w of l.text.matchAll(/(!?)\[\[([^\]\n]+)\]\]/g)) {
+        const s = l.from + w.index, e = s + w[0].length;
+        if (inCode(s, e)) continue;
+        const [target, alias] = splitOnce(w[2], "|");
+        if (DOC_EXT_RE.test(target.trim())) {
+          if (act(s)) mark("cm-wl-raw", s, e);
+          else deco.push(Decoration.replace({ widget: new DocWidget(target.trim(), alias?.trim() || fileName(target.trim())) }).range(s, e));
+          continue;
+        }
+        if (IMG_EXT_RE.test(target.trim())) {
+          if (w[1] && !act(s)) deco.push(Decoration.replace({ widget: imageFor(target, alias, true) }).range(s, e));
+          else if (w[1]) { mark("cm-wl-raw", s, e); deco.push(Decoration.widget({ widget: imageFor(target, alias, true), side: 1 }).range(e)); }
+          else mark("cm-wl-raw", s, e);
+          continue;
+        }
+        if (w[1] || act(s)) { mark("cm-wl-raw", s, e); continue; }   // an embedded note, or the cursor is on this line: show the source
+        const [nm, hd] = splitOnce(target, "#");
+        const label = alias?.trim() || nm.trim() + (hd ? " › " + hd.trim() : "");
+        deco.push(Decoration.replace({ widget: new WikiWidget(nm.trim(), (hd || "").trim() || undefined, label, !nm.trim() || !!resolveLink(nm)) }).range(s, e));
+      }
+      for (const w of l.text.matchAll(/==(?=\S)(.*?\S)==/g)) {
+        const s = l.from + w.index, e = s + w[0].length;
+        if (inCode(s, e)) continue;
+        if (act(s)) mark("cm-hl", s, e); else { hide(s, s + 2); mark("cm-hl", s + 2, e - 2); hide(e - 2, e); }
+      }
+      for (const w of l.text.matchAll(new RegExp(TAG_RE.source, "gu"))) {
+        const s = l.from + w.index + w[1].length, e = s + 1 + w[2].length;
+        if (!inCode(s, e) && !/^#{1,6}\s/.test(l.text.slice(w.index + w[1].length))) mark("cm-tag", s, e);
+      }
+      p = l.to + 1;
+    }
+  }
+  return Decoration.set(deco, true);
+}
+const livePlugin = ViewPlugin.fromClass(class {
+  constructor(view) { this.ver = liveVer; this.decorations = buildLive(view); }
+  update(u) {
+    if (u.docChanged || u.viewportChanged || u.selectionSet || u.focusChanged || this.ver !== liveVer || syntaxTree(u.startState) !== syntaxTree(u.state)) {
+      this.ver = liveVer; this.decorations = buildLive(u.view);
+    }
+  }
+}, { decorations: (v) => v.decorations });
+
+// Ctrl + click: open the link (works in source mode too)
+function linkAt(view, pos) {
+  const line = view.state.doc.lineAt(pos), off = pos - line.from;
+  for (const w of line.text.matchAll(/!?\[\[([^\]\n]+)\]\]/g)) if (off >= w.index && off <= w.index + w[0].length) return { wiki: w[1] };
+  for (const w of line.text.matchAll(/\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?[^)]*\)|https?:\/\/[^\s<>"'`)\]]+/g)) if (off >= w.index && off <= w.index + w[0].length) return { url: w[1] || w[0] };
+  return null;
+}
+
+// Ctrl (Mac: Cmd) + mouse over a link: the cursor becomes a pointer to show it is clickable
+let lastMouse = null;
+function ctrlCursor(view, e) {
+  const on = (e.ctrlKey || e.metaKey) && lastMouse;
+  let hit = false;
+  if (on) { const pos = view.posAtCoords(lastMouse); hit = pos != null && !!linkAt(view, pos); }
+  view.contentDOM.classList.toggle("ctrl-link", hit);
+}
+const ctrlCursorExt = EditorView.domEventHandlers({
+  mousemove: (e, view) => { lastMouse = { x: e.clientX, y: e.clientY }; ctrlCursor(view, e); },
+  mouseleave: (e, view) => { lastMouse = null; view.contentDOM.classList.remove("ctrl-link"); },
+});
+addEventListener("keydown", (e) => { if (e.key === "Control" || e.key === "Meta") ctrlCursor(cmView, e); });
+addEventListener("keyup", (e) => { if (e.key === "Control" || e.key === "Meta") cmView.contentDOM.classList.remove("ctrl-link"); });
+addEventListener("blur", () => cmView.contentDOM.classList.remove("ctrl-link"));
+
+// ── Adapter ──
+const inputFns = [], domFns = {};
+const domHandlers = Prec.highest(EditorView.domEventHandlers(Object.fromEntries(
+  ["keydown", "paste", "dragover", "dragleave", "drop", "click", "blur", "mousedown"].map((t) => [t, (e, view) => {
+    if (t === "mousedown" && (e.ctrlKey || e.metaKey) && e.button === 0) {
+      const pos = view.posAtCoords({ x: e.clientX, y: e.clientY }), l = pos != null && linkAt(view, pos);
+      if (l) {
+        e.preventDefault();
+        if (l.wiki) { const [t0] = splitOnce(l.wiki, "|"); const [nm, hd] = splitOnce(t0, "#"); if (DOC_EXT_RE.test(nm.trim())) openDoc(resolveFile(nm.trim(), current)); else if (!IMG_EXT_RE.test(nm.trim())) openOrCreate(nm.trim(), hd?.trim()); }
+        else { const href = safeHref(l.url); if (href) window.open(href, "_blank", "noopener,noreferrer"); }
+        return true;
+      }
+    }
+    for (const f of domFns[t] || []) f(e);
+    return e.defaultPrevented;
+  }]))));
+const cmTheme = EditorView.theme({
+  "&": { height: "100%", backgroundColor: "var(--panel)", color: "var(--fg)", fontSize: "15px" },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": { fontFamily: "inherit", lineHeight: "1.7" },
+  ".cm-content": { caretColor: "var(--fg)", padding: "24px 0 40vh" },
+  ".cm-line": { padding: "0 40px" },
+  ".cm-cursor": { borderLeftColor: "var(--fg)", borderLeftWidth: "2px" },
+  "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "color-mix(in srgb, var(--accent) 28%, transparent)" },
+  ".cm-panels": { backgroundColor: "var(--bg)", color: "var(--fg)", borderColor: "var(--border)" },
+});
+// ── Whole blocks: callouts, tables, embedded notes (rendered only when the cursor is outside; entering shows the source again) ──
+// Block decorations that span lines must come from a StateField (a ViewPlugin is not allowed)
+class BlockWidget extends WidgetType {
+  constructor(html) { super(); this.html = html; }
+  eq(o) { return o.html === this.html; }
+  toDOM(view) {
+    const div = document.createElement("div");
+    div.className = "cm-block md";
+    div.innerHTML = this.html;                       // the renderer has already escaped all user content
+    div.title = t("Click to edit");
+    hydrateMermaid(div, () => view.requestMeasure());   // ```mermaid → diagram
+    div.addEventListener("mousedown", (e) => { if (e.button === 0) e.preventDefault(); });
+    div.addEventListener("click", (e) => {
+      const a = e.target.closest("a");
+      if (a) {
+        if (a.matches("a.doc")) return;              // documents: left to the global handler
+        if (a.matches("a.wikilink")) { e.preventDefault(); openOrCreate(a.dataset.note, a.dataset.heading); return; }
+        if (a.matches("a.tag")) { e.preventDefault(); searchFor("#" + a.dataset.tag); return; }
+        return;                                      // external links: open as target=_blank
+      }
+      const img = e.target.closest("img.att");
+      if (img) { openLightbox(img.src, img.title); return; }
+      const pos = view.posAtDOM(div);
+      view.dispatch({ selection: { anchor: pos } }); view.focus();
+    });
+    return div;
+  }
+  ignoreEvent() { return true; }
+}
+// ── Mermaid diagrams: ```mermaid code → SVG (vendor/mermaid.min.js is loaded on first use) ──
+let mermaidReady = null;
+let printLight = false;                              // printing: Mermaid always uses the light theme
+const darkMode = () => !printLight && matchMedia("(prefers-color-scheme: dark)").matches;
+function loadMermaid() {
+  if (!mermaidReady) mermaidReady = new Promise((ok, bad) => {
+    const sc = document.createElement("script");
+    sc.src = "/vendor/mermaid.min.js";
+    sc.onload = () => (window.mermaid ? ok(window.mermaid) : bad(new Error("mermaid")));
+    sc.onerror = () => { mermaidReady = null; bad(new Error(t("Couldn't load Mermaid"))); };
+    document.head.append(sc);
+  });
+  return mermaidReady;
+}
+const mermaidCache = new Map();                      // theme + source → SVG (the same block is not drawn twice)
+let mermaidSeq = 0, mermaidTheme = null;
+/** Remove anything in the SVG that could run code (Mermaid's strict mode already does this; this is an extra safety net) */
+function cleanSvg(svgText) {
+  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  const svg = doc.documentElement;
+  if (!svg || svg.nodeName.toLowerCase() !== "svg") return null;
+  svg.querySelectorAll("script,foreignObject,iframe,object,embed").forEach((n) => n.remove());
+  for (const el of [svg, ...svg.querySelectorAll("*")]) for (const a of [...el.attributes]) {
+    const nm = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+    if (nm.startsWith("on") || ((nm === "href" || nm === "xlink:href") && !v.startsWith("#"))) el.removeAttribute(a.name);
+  }
+  return svg;
+}
+let mermaidQueue = Promise.resolve();               // Mermaid cannot draw several at once: queue them one by one
+function renderMermaid(code) {
+  const job = mermaidQueue.then(() => renderMermaidNow(code));
+  mermaidQueue = job.catch(() => {});
+  return job;
+}
+async function renderMermaidNow(code) {
+  const m = await loadMermaid();
+  const theme = darkMode() ? "dark" : "default";
+  if (mermaidTheme !== theme) {
+    m.initialize({ startOnLoad: false, securityLevel: "strict", theme, htmlLabels: false, flowchart: { htmlLabels: false }, fontFamily: "system-ui, 'Segoe UI', 'Noto Sans HK', sans-serif" });
+    mermaidTheme = theme;
+  }
+  const key = theme + "\n" + code;
+  if (mermaidCache.has(key)) return mermaidCache.get(key);
+  const id = "mmd-" + ++mermaidSeq;
+  try { var { svg } = await m.render(id, code); }
+  finally { document.getElementById(id)?.remove(); document.getElementById("d" + id)?.remove(); }   // remove only our own temporary elements
+  if (mermaidCache.size > 200) mermaidCache.clear();
+  mermaidCache.set(key, svg);
+  return svg;
+}
+/** Replace <pre><code data-lang="mermaid"> inside root with diagrams */
+function hydrateMermaid(root, done) {
+  for (const code of root.querySelectorAll('pre > code[data-lang="mermaid" i]')) {
+    const pre = code.parentElement, src = code.textContent;
+    const box = document.createElement("div");
+    box.className = "mermaid-box";
+    box.textContent = t("Loading diagram…");
+    pre.replaceWith(box);
+    renderMermaid(src).then((svgText) => {
+      const svg = cleanSvg(svgText);
+      if (!svg) throw new Error("SVG");
+      box.replaceChildren(document.importNode(svg, true));
+    }).catch((e) => {
+      box.className = "mermaid-box error";
+      box.textContent = t("Mermaid syntax error: {msg}", { msg: String(e?.message || e).split("\n").slice(0, 3).join(" ") });
+    }).finally(() => done?.());
+  }
+}
+const CALLOUT_LINE_RE = /^\s*>\s?\[![\w-]+\]/;
+function buildBlocks(state) {
+  const doc = state.doc, deco = [], sel = state.selection.ranges;
+  const n = doc.lines;
+  const text = (i) => doc.line(i).text;
+  let i = 1;
+  if (n > 1 && /^---\s*$/.test(text(1))) { i = 2; while (i <= n && !/^---\s*$/.test(text(i))) i++; i++; }   // frontmatter
+  const add = (a, b) => {
+    const from = doc.line(a).from, to = doc.line(b).to;
+    if (sel.some((r) => r.to >= from && r.from <= to)) return;                       // cursor inside: show the source
+    const L = []; for (let k = a; k <= b; k++) L.push({ t: text(k), ln: -1 });
+    const html = renderBlocks(L, { selfPath: current });
+    if (html.trim()) deco.push(Decoration.replace({ widget: new BlockWidget(html), block: true }).range(from, to));
+  };
+  while (i <= n) {
+    const t = text(i);
+    const f = FENCE_RE.exec(t);
+    if (f) {                                                                          // code block: skip; mermaid is drawn as a diagram
+      const close = new RegExp("^\\s*" + (f[1][0] === "`" ? "`" : "~") + "{" + f[1].length + ",}\\s*$");
+      const start = i;
+      i++; while (i <= n && !close.test(text(i))) i++;
+      if (i <= n && f[2].toLowerCase() === "mermaid") add(start, i);
+      i++; continue;
+    }
+    if (CALLOUT_LINE_RE.test(t)) { let j = i; while (j + 1 <= n && /^\s*>/.test(text(j + 1))) j++; add(i, j); i = j + 1; continue; }
+    if (t.includes("|") && i + 1 <= n && TABLE_SEP_RE.test(text(i + 1))) {
+      let j = i + 1; while (j + 1 <= n && text(j + 1).includes("|") && !isBlank(text(j + 1))) j++;
+      add(i, j); i = j + 1; continue;
+    }
+    const em = EMBED_LINE_RE.exec(t);
+    if (em && !isAttach(splitOnce(em[1], "|")[0].trim())) { add(i, i); i++; continue; }   // images and documents are handled by inline widgets
+    i++;
+  }
+  return Decoration.set(deco, true);
+}
+const blockField = StateField.define({
+  create: (state) => ({ ver: liveVer, deco: buildBlocks(state) }),
+  update: (v, tr) => (tr.docChanged || tr.selection || v.ver !== liveVer ? { ver: liveVer, deco: buildBlocks(tr.state) } : v),
+  provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
+});
+const liveExt = () => (liveOn ? [livePlugin, blockField] : []);
+function makeState(doc) {
+  return EditorState.create({ doc, extensions: [
+    domHandlers, ctrlCursorExt, cmHistory(), drawSelection(), EditorView.lineWrapping, mdLanguage, syntaxHighlighting(mdHighlight),
+    search({ top: true }), keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap]), cmTheme, liveComp.of(liveExt()),
+    EditorView.contentAttributes.of({ "aria-label": t("Note content"), spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
+    EditorView.updateListener.of((u) => {
+      if (u.docChanged && !u.transactions.some((tr) => tr.annotation(External))) queueMicrotask(() => inputFns.forEach((f) => f()));
+    }),
+  ] });
+}
+const cmView = new EditorView({ state: makeState(""), parent: $("#editor") });
+let cmCache = { doc: null, str: "" };
+// A task's frontmatter (type / start / end / description) is not shown in the editor; it is edited through the task fields above;
+// but editor.value is still the whole source (frontmatter + body), so saving, search and link analysis all work as before
+const FM_RE = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
+const isTaskText = (t) => (fmGet(t, "type") || "").toLowerCase() === "task";
+let pre = "", hideFm = false;
+const splitFm = (t) => { if (!hideFm) return ["", t]; const m = FM_RE.exec(t); return m ? [m[0], t.slice(m[0].length)] : ["", t]; };
+const fireInput = () => queueMicrotask(() => inputFns.forEach((f) => f()));
+const editor = {
+  get body() { const d = cmView.state.doc; if (cmCache.doc !== d) cmCache = { doc: d, str: d.toString() }; return cmCache.str; },
+  get value() { return pre + this.body; },
+  /** Content changed by code: replace only the changed part, so the cursor and scroll position do not jump; does not fire input */
+  set value(v) {
+    const [p, body] = splitFm(v);
+    const preChanged = p !== pre;
+    pre = p;
+    const cur = this.body;
+    if (body !== cur) {
+      let a = 0, b = 0;
+      const max = Math.min(cur.length, body.length);
+      while (a < max && cur.charCodeAt(a) === body.charCodeAt(a)) a++;
+      while (b < max - a && cur.charCodeAt(cur.length - 1 - b) === body.charCodeAt(body.length - 1 - b)) b++;
+      cmView.dispatch({ changes: { from: a, to: cur.length - b, insert: body.slice(a, body.length - b) }, annotations: External.of(true) });
+    }
+    if (preChanged) renderTaskBar();
+  },
+  /** Open another note: the Ctrl+Z history starts over too */
+  load(text) {
+    hideFm = isTaskText(text);
+    const [p, body] = splitFm(text);
+    pre = p;
+    cmView.setState(makeState(body)); cmCache = { doc: null, str: "" };
+    renderTaskBar(true);
+  },
+  get isTask() { return hideFm; },
+  /** A task field changed: replace the frontmatter and treat it as a user change (it will be saved) */
+  setFrontmatter(p) { if (p === pre) return; pre = p; fireInput(); },
+  get prefix() { return pre; },
+  get selectionStart() { return pre.length + cmView.state.selection.main.from; },
+  get selectionEnd() { return pre.length + cmView.state.selection.main.to; },
+  setSelectionRange(a, b = a) {
+    const len = cmView.state.doc.length, c = (x) => Math.max(0, Math.min(x - pre.length, len));
+    cmView.dispatch({ selection: { anchor: c(a), head: c(b) }, scrollIntoView: true });
+  },
+  focus() { cmView.focus(); },
+  get classList() { return cmView.dom.classList; },
+  addEventListener(type, fn) {
+    if (type === "input") inputFns.push(fn);
+    else if (type === "scroll") cmView.scrollDOM.addEventListener("scroll", fn);
+    else (domFns[type] ||= []).push(fn);
+  },
+  /** Insert as if typed (can be undone with Ctrl+Z, fires input); positions are counted in the whole source */
+  insert(text, from, to) {
+    if (to <= pre.length && pre) {                   // editing the hidden frontmatter (e.g. adding an id automatically)
+      pre = pre.slice(0, from) + text + pre.slice(to);
+      fireInput(); renderTaskBar();
+      return;
+    }
+    from = Math.max(0, from - pre.length); to = Math.max(from, to - pre.length);
+    cmView.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, scrollIntoView: true, userEvent: "input" });
+  },
+  scrollToPos(pos) { pos = Math.max(0, pos - pre.length); cmView.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "start", yMargin: 40 }) }); },
+  coords(pos) { return cmView.coordsAtPos(Math.max(0, pos - pre.length)); },
+  setLive(on) { if (on === liveOn) return; liveOn = on; cmView.dispatch({ effects: liveComp.reconfigure(liveExt()) }); },
+  /** The list of notes / images changed: recompute the live preview (whether links exist, whether images are found) */
+  refresh() { if (!liveOn) return; liveVer++; cmView.dispatch({}); },
+};
+
+// ═════════ Tasks: start / end date, description (stored in frontmatter) ═════════
+const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Read a raw frontmatter value (description is stored as a JSON string, so it can contain line breaks) */
+function fmRaw(text, key) {
+  const p = parseFrontmatter(text).props.find(([k]) => k.toLowerCase() === key);
+  if (!p) return "";
+  const v = p[1];
+  if (v.startsWith('"')) { try { return JSON.parse(v); } catch {} }
+  return unquote(v);
+}
+/** Set some frontmatter keys (null / empty = remove that line); other lines are left untouched */
+function fmSetMany(text, kv) {
+  const m = FM_RE.exec(text);
+  const lines = m ? m[0].replace(/\r?\n---[ \t]*(?:\r?\n)?$/, "").split(/\r?\n/).slice(1) : [];
+  for (const [k, v] of Object.entries(kv)) {
+    const i = lines.findIndex((l) => new RegExp(`^${k}\\s*:`, "i").test(l));
+    const line = v == null || v === "" ? null : `${k}: ${v}`;
+    if (i >= 0) { if (line) lines[i] = line; else lines.splice(i, 1); }
+    else if (line) lines.push(line);
+  }
+  const fm = `---\n${lines.join("\n")}\n---\n`;
+  return m ? fm + text.slice(m[0].length) : fm + text;
+}
+const isTaskPath = (p) => (p === current ? editor.isTask : isTaskText(notes.get(p)?.text || ""));
+/** Whether a task is done (frontmatter completed: true) */
+const isDoneText = (t) => /^(true|yes|1)$/i.test(fmRaw(t, "completed").trim());
+const isDonePath = (p) => isDoneText(p === current ? editor.value : notes.get(p)?.text || "");
+const taskIcon = (p) => (isTaskPath(p) ? (isDonePath(p) ? "✅ " : "📌 ") : "📄 ");
+/** force = another note was opened: replace even if the cursor is inside a field */
+function renderTaskBar(force = false) {
+  const bar = $("#taskBar");
+  bar.hidden = !editor.isTask;
+  $("#toTaskBtn").hidden = editor.isTask;               // the two convert buttons share one spot and take turns
+  $("#toNoteBtn").hidden = !editor.isTask;
+  if (!editor.isTask) return;
+  const p = editor.prefix;
+  const st = $("#taskStart"), en = $("#taskEnd"), ds = $("#taskDesc");
+  const sv = fmRaw(p, "start"), ev = fmRaw(p, "end"), dv = fmRaw(p, "description"), gv = fmRaw(p, "group");
+  const gr = $("#taskGroup");
+  const busy = (el) => !force && document.activeElement === el;
+  if (!busy(gr)) gr.value = gv;
+  if (!busy($("#taskTags"))) $("#taskTags").value = parseTags(fmRaw(p, "tags")).map((x) => "#" + x).join(" ");
+  $("#taskDone").checked = isDoneText(p);
+  if (!busy(st)) st.value = DATE_RE.test(sv) ? sv : "";
+  if (!busy(en)) en.value = DATE_RE.test(ev) ? ev : "";
+  en.min = st.value;
+  if (!busy(ds) && ds.value !== dv) { ds.value = dv; autoGrow(ds); }
+}
+function autoGrow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 240) + "px"; }
+function saveTaskFields() {
+  const st = $("#taskStart"), en = $("#taskEnd"), ds = $("#taskDesc");
+  if (!DATE_RE.test(st.value)) { toast(t("Start date is required")); st.value = fmRaw(editor.prefix, "start") || ymd(); }
+  if (en.value && en.value < st.value) { toast(t("End date can't be before the start date")); en.value = ""; }
+  en.min = st.value;
+  // remove first, then add back in order: type → group → start → end → description
+  const g = $("#taskGroup").value.trim();
+  const tg = parseTags($("#taskTags").value);
+  const pre = editor.prefix.replace(/^(tags[ \t]*:.*)(?:\r?\n[ \t]+-[^\n]*)+/im, "$1");   // remove YAML list-style tags (- a) as well
+  editor.setFrontmatter(fmSetMany(fmSetMany(pre, { group: null, tags: null, start: null, end: null, completed: null, description: null }), { group: g ? yamlStr(g) : null, tags: tg.length ? "[" + tg.join(", ") + "]" : null, start: st.value, end: en.value || null, completed: $("#taskDone").checked ? "true" : null, description: ds.value.trim() ? JSON.stringify(ds.value.replace(/\s+$/, "")) : null }));
+  renderTree();
+}
+$("#taskStart").addEventListener("change", saveTaskFields);
+$("#taskGroup").addEventListener("change", saveTaskFields);
+$("#taskTags").addEventListener("change", () => { saveTaskFields(); renderTaskBar(true); });
+$("#taskDone").addEventListener("change", saveTaskFields);
+$("#taskGroup").addEventListener("focus", fillGroupList);
+/** YAML string: plain text is written as is, quoted only when it has special characters */
+const yamlStr = (v) => (/^[^\s"'#:\[\]{},&*!|>%@`-][^:#"]*$/.test(v) && !/\s$/.test(v) ? v : JSON.stringify(v));
+/** Group dropdown suggestions: the groups of all existing tasks */
+function fillGroupList() {
+  const set = new Set();
+  for (const n of notes.values()) { const t = n.path === current ? editor.value : n.text || ""; if (isTaskText(t)) { const g = fmRaw(t, "group").trim(); if (g) set.add(g); } }
+  $("#groupList").replaceChildren(...[...set].sort((a, b) => a.localeCompare(b, "zh-Hant")).map((g) => h("option", { value: g })));
+}
+$("#taskEnd").addEventListener("change", saveTaskFields);
+$("#taskEndClear").onclick = () => { $("#taskEnd").value = ""; saveTaskFields(); };
+$("#taskDesc").addEventListener("input", (e) => { autoGrow(e.target); saveTaskFields(); });
+
+// ═════════ Tabs ═════════
+// A newly opened tab is "temporary" (italic): if another note is opened within 5 seconds and it has not been edited, the new one replaces it; once edited or after 5 seconds it stays
+const TEMP_MS = 5000;
+let tabs = (() => { try { return JSON.parse(localStorage.getItem("nt.tabs") || "[]").filter((p) => typeof p === "string").map((path) => ({ path, openedAt: 0, touched: true })); } catch { return []; } })();
+let tempTimer = null;
+const saveTabs = () => localStorage.setItem("nt.tabs", JSON.stringify(tabs.map((t) => t.path)));
+const isTemp = (t) => !t.touched && Date.now() - t.openedAt < TEMP_MS;
+function addTab(path) {
+  if (tabs.some((t) => t.path === path)) return;
+  const i = tabs.findIndex((t) => t.path === current);
+  const tab = { path, openedAt: Date.now(), touched: false };
+  if (i >= 0 && isTemp(tabs[i]) && !dirty) tabs[i] = tab;             // just opened and not edited → replace it
+  else tabs.splice(i >= 0 ? i + 1 : tabs.length, 0, tab);
+  saveTabs();
+  clearTimeout(tempTimer); tempTimer = setTimeout(renderTabs, TEMP_MS + 50);
+}
+function touchTab(path = current) { const t = tabs.find((x) => x.path === path); if (t && !t.touched) { t.touched = true; renderTabs(); } }
+function renameTab(from, to) { renameRecent(from, to); const t = tabs.find((x) => x.path === from); if (t) { t.path = to; saveTabs(); } }
+function renderTabs() {
+  if (notes.size) { const n = tabs.length; tabs = tabs.filter((t) => notes.has(t.path)); if (tabs.length !== n) saveTabs(); }
+  $("#tabs").replaceChildren(...tabs.map((tb) => {
+    const el = h("div", { class: "tab" + (tb.path === current ? " active" : "") + (isTemp(tb) ? " temp" : ""), role: "tab", "aria-selected": String(tb.path === current), title: tb.path + (isTemp(tb) ? t(" (temporary tab: kept once you edit or after 5 seconds)") : "") },
+      h("span", { class: "nm", text: taskIcon(tb.path) + baseName(tb.path) }),
+      h("button", { class: "x", type: "button", title: t("Close"), "aria-label": t("Close {name}", { name: baseName(tb.path) }), text: "×", onclick: (e) => { e.stopPropagation(); closeTab(tb.path); } }));
+    el.onclick = () => { if (tb.path !== current) openNote(tb.path); };
+    el.addEventListener("dblclick", () => touchTab(tb.path));          // double-click = keep
+    el.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); closeTab(tb.path); } });   // middle-click closes
+    return el;
+  }));
+  $("#tabs .tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+async function closeTab(path) {
+  const i = tabs.findIndex((t) => t.path === path);
+  if (i < 0) return;
+  if (path === current && dirty) await saveNow();
+  tabs.splice(i, 1); saveTabs();
+  if (path === current) {
+    const next = tabs[i] || tabs[i - 1];
+    if (next) { await openNote(next.path); return; }
+    current = null;
+    history.pushState({}, "", location.pathname);
+    document.title = t("Notes · Cockpit");
+    showNoteUI(false); renderTree(); renderRight();
+  }
+  renderTabs();
+}
+function toggleSide(which) {
+  const cls = "hide-" + which;
+  document.body.classList.toggle(cls);
+  localStorage.setItem(which === "left" ? "nt.hideLeft" : "nt.hideRight", document.body.classList.contains(cls) ? "1" : "");
+  sideIcons();
+}
+/** Right column: "⟩" when open (collapse it), "⟨" when collapsed (bring it back) */
+function sideIcons() { $("#rightBtn").textContent = document.body.classList.contains("hide-right") ? "⟨" : "⟩"; }
+$("#leftBtn").onclick = () => toggleSide("left");
+if (localStorage.getItem("nt.hideLeft")) document.body.classList.add("hide-left");
+
+async function newTask() {
+  const dlg = $("#taskDialog"), f = $("#taskForm");
+  f.reset();
+  taskDialogMode(false);
+  f.elements.start.value = ymd();
+  fillGroupList();
+  f.elements.end.min = f.elements.start.value;
+  $("#taskWhere").textContent = selectedFolder ? t("Will be created in “{folder}”", { folder: selectedFolder }) : t("Will be created at the top level (select a folder on the left to put it there)");
+  dlg.returnValue = "";
+  dlg.showModal();
+  const ok = await new Promise((res) => dlg.addEventListener("close", () => res(dlg.returnValue === "ok"), { once: true }));
+  if (!ok) return;
+  const name = sanitizeName(f.elements.title.value), start = f.elements.start.value, end = f.elements.end.value;
+  if (!name) { toast(t("Title can't be empty")); return; }
+  if (!DATE_RE.test(start)) { toast(t("Start date is required")); return; }
+  const path = joinPath(selectedFolder, name) + ".md";
+  if (findCaseless(path)) { toast(t("A note with that name already exists")); return; }
+  const group = f.elements.group.value.trim();
+  const tg = parseTags(f.elements.tags.value);
+  const fm = fmSetMany("", { type: "task", group: group ? yamlStr(group) : null, tags: tg.length ? "[" + tg.join(", ") + "]" : null, start, end: end && end >= start ? end : null });
+  await createNote(path, fm + "\n");
+}
+/** One dialog for both: new task / convert an existing note to a task */
+function taskDialogMode(convert) {
+  $("#taskHeading").textContent = convert ? t("📌 Convert to task") : t("＋ New task");
+  $("#taskTitleLbl").hidden = convert;
+  $("#taskOk").textContent = convert ? t("Convert to task") : t("Create");
+}
+/** Convert a note to a task: a dialog asks for the required fields (start date is mandatory), the content is untouched; can be undone */
+async function convertToTask() {
+  if (!current || editor.isTask) return;
+  const path = current, old = editor.value;
+  const dlg = $("#taskDialog"), f = $("#taskForm");
+  f.reset();
+  taskDialogMode(true);
+  f.elements.title.value = baseName(path);              // not shown; only there so `required` passes
+  // was converted back to a note before: dates and group are still in the file, so fill them in again
+  const os = fmRaw(old, "start"), oe = fmRaw(old, "end");
+  f.elements.start.value = DATE_RE.test(os) ? os : ymd();
+  f.elements.end.min = f.elements.start.value;
+  if (DATE_RE.test(oe) && oe >= f.elements.start.value) f.elements.end.value = oe;
+  f.elements.group.value = fmRaw(old, "group").trim();
+  f.elements.tags.value = parseTags(fmRaw(old, "tags")).map((x) => "#" + x).join(" ");   // carry over the note's own tags if it has any
+  fillGroupList();
+  $("#taskWhere").textContent = t("“{name}” will become a task. Its content stays the same, and you can click “Undo” afterwards.", { name: baseName(path) });
+  dlg.returnValue = "";
+  dlg.showModal();
+  const ok = await new Promise((res) => dlg.addEventListener("close", () => res(dlg.returnValue === "ok"), { once: true }));
+  if (!ok || current !== path) return;
+  const start = f.elements.start.value, end = f.elements.end.value, group = f.elements.group.value.trim(), tg = parseTags(f.elements.tags.value);
+  if (!DATE_RE.test(start)) { toast(t("Start date is required")); return; }
+  const fmm = FM_RE.exec(old);                          // remove YAML list-style tags (- a) as well; only the top frontmatter is touched
+  const base = fmm ? fmm[0].replace(/^(tags[ \t]*:.*)(?:\r?\n[ \t]+-[^\n]*)+/im, "$1") + old.slice(fmm[0].length) : old;
+  const text = fmSetMany(fmSetMany(base, { type: null, group: null, tags: null, start: null, end: null }),   // completed and description are kept
+    { type: "task", group: group ? yamlStr(group) : null, tags: tg.length ? "[" + tg.join(", ") + "]" : null, start, end: end && end >= start ? end : null });
+  editor.load(text);
+  fireInput();                                          // treated as a user change: it will be saved
+  renderTree();
+  toast(t("Converted “{name}” to a task", { name: baseName(path) }), () => {
+    if (current !== path) return;
+    editor.load(old); fireInput(); renderTree();
+  });
+}
+$("#toTaskBtn").onclick = convertToTask;
+/** Convert a task to an ordinary note: only type: task is removed; dates, group etc. stay in the file (Timeline and Home no longer show it); can be undone */
+async function convertToNote() {
+  if (!current || !editor.isTask) return;
+  const path = current, old = editor.value;
+  const { action } = await ask({ heading: t("Convert to a normal note?"), text: t("“{name}” will no longer appear on the timeline or home page. Dates, group etc. stay in the file and are filled in again if you convert it to a task later.", { name: baseName(path) }), okText: t("Convert to note") });
+  if (action !== "ok" || current !== path) return;
+  editor.load(fmSetMany(old, { type: null }));
+  fireInput();
+  renderTree();
+  toast(t("Converted “{name}” to a note", { name: baseName(path) }), () => {
+    if (current !== path) return;
+    editor.load(old); fireInput(); renderTree();
+  });
+}
+$("#toNoteBtn").onclick = convertToNote;
+$("#taskForm").elements.start.addEventListener("change", (e) => { const en = $("#taskForm").elements.end; en.min = e.target.value; if (en.value && en.value < e.target.value) en.value = ""; });
+
+
+function addFolderChain(f) {
+  let acc = "";
+  for (const part of f.split("/").filter(Boolean)) { acc = joinPath(acc, part); folders.add(acc); }
+}
+
+// ═════════ Parsing (links, tags, frontmatter) ═════════
+/** Strip code (``` blocks and `inline` code) so [[ ]] and #tags inside it are not taken literally */
+const stripCode = (text) => text.replace(/^[ \t]*(`{3,}|~{3,})[\s\S]*?^[ \t]*\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
+const TAG_RE = /(^|[\s(])#([\p{L}\p{N}_\-/]*[\p{L}_\-/][\p{L}\p{N}_\-/]*)/gu;
+
+function parseFrontmatter(text) {
+  const m = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(text);
+  if (!m) return { props: [], bodyStart: 0 };
+  const props = [];
+  let last = null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = /^([^\s:#][^:]*):\s*(.*)$/.exec(line);
+    if (kv) { last = [kv[1].trim(), kv[2].trim()]; props.push(last); }
+    else if (last && /^\s*-\s+/.test(line)) last[1] = (last[1] ? last[1] + ", " : "") + line.replace(/^\s*-\s+/, "").trim();
+  }
+  const bodyStart = (m[0].match(/\n/g) || []).length + (m[0].endsWith("\n") ? 0 : 1);
+  return { props, bodyStart };
+}
+const unquote = (v) => v.replace(/^["']|["']$/g, "");
+function fmGet(text, key) {
+  const p = parseFrontmatter(text).props.find(([k]) => k.toLowerCase() === key);
+  return p ? unquote(p[1]) : null;
+}
+
+function analyse(text) {
+  const body = stripCode(text);
+  const links = [];
+  for (const m of body.matchAll(/!?\[\[([^\]\n]+)\]\]/g)) {
+    const name = splitOnce(splitOnce(m[1], "|")[0], "#")[0].trim();
+    if (name && !isAttach(name)) links.push(name);           // images and documents are not note links
+  }
+  const tags = new Set();
+  for (const m of body.matchAll(TAG_RE)) tags.add(m[2]);
+  for (const [k, v] of parseFrontmatter(text).props) {
+    if (/^tags?$/i.test(k)) v.replace(/^\[|\]$/g, "").split(/[,\s]+/).map((x) => unquote(x.trim()).replace(/^#/, "")).filter(Boolean).forEach((x) => tags.add(x));
+  }
+  const urls = new Set();
+  for (const m of body.matchAll(/https?:\/\/[^\s<>()[\]"'`]+/g)) urls.add(m[0].replace(/[.,;:!?]+$/, ""));
+  return { links, tags: [...tags], urls: [...urls] };
+}
+
+function reindex() {
+  nameIndex = new Map();
+  for (const p of notes.keys()) {
+    const k = baseName(p).toLowerCase();
+    if (!nameIndex.has(k)) nameIndex.set(k, []);
+    nameIndex.get(k).push(p);
+  }
+  idx = new Map();
+  for (const n of notes.values()) idx.set(n.path, analyse(n.path === current ? editor.value : n.text));
+}
+
+const shortest = (arr) => (arr.length ? [...arr].sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length)[0] : null);
+/** Resolve [[name]] like Obsidian: by file name (ignoring case); by path when it has a /; with several of the same name, pick the shortest path */
+function resolveLink(target) {
+  const t = String(target ?? "").trim().replace(/\\/g, "/").replace(/^\/+/, "").replace(/\.md$/i, "");
+  if (!t) return null;
+  const low = t.toLowerCase();
+  if (t.includes("/")) {
+    const all = [...notes.keys()];
+    return all.find((p) => p.toLowerCase().replace(/\.md$/, "") === low)
+      ?? shortest(all.filter((p) => p.toLowerCase().replace(/\.md$/, "").endsWith("/" + low)));
+  }
+  return shortest(nameIndex.get(low) || []);
+}
+/** Name used when inserting a link: the file name if unique, otherwise the path */
+const linkName = (path) => ((nameIndex.get(baseName(path).toLowerCase()) || []).length > 1 ? path.replace(/\.md$/i, "") : baseName(path));
+
+// ── Image attachments ──
+const fileName = (p) => p.split("/").pop();
+/** Find an image: by path when it has a / (first tried relative to the current note's folder), otherwise by file name (ignoring case; shortest path wins among duplicates) */
+function resolveFile(target, fromPath) {
+  let t = String(target ?? "").trim().replace(/\\/g, "/").replace(/^\.\//, "");
+  try { t = decodeURIComponent(t); } catch {}
+  t = t.replace(/^\/+/, "");
+  if (!t || !isAttach(t)) return null;
+  const all = [...files], low = t.toLowerCase();
+  if (t.includes("/")) {
+    const base = fromPath ? folderOf(fromPath) : "";
+    const rel = base ? (base + "/" + t).toLowerCase() : null;
+    return all.find((p) => p.toLowerCase() === rel) ?? all.find((p) => p.toLowerCase() === low)
+      ?? shortest(all.filter((p) => p.toLowerCase().endsWith("/" + low)));
+  }
+  const hits = all.filter((p) => fileName(p).toLowerCase() === low);
+  // Several images share the name: prefer the one in this note's own folder (附件/<id>/)
+  const id = fromPath ? noteIdOf(fromPath) : null;
+  const own = id && hits.find((p) => folderOf(p).toLowerCase() === ("附件/" + id).toLowerCase());   // i18n-ok
+  return own || shortest(hits);
+}
+const NOTE_ID_RE = /^[a-z0-9]{6,32}$/i;
+/** The id in a note's frontmatter (the name of its image folder) */
+function noteIdOf(path) {
+  const text = path === current ? editor.value : notes.get(path)?.text || "";
+  const id = fmGet(text, "id");
+  return id && NOTE_ID_RE.test(id) ? id : null;
+}
+/** Make sure the current note has an id: if not, add a line to the frontmatter (keeping Ctrl+Z and the cursor position) */
+function ensureNoteId() {
+  const have = fmGet(editor.value, "id");
+  if (have) return NOTE_ID_RE.test(have) ? have : null;     // if the user wrote some other id, leave it alone and put the image at the top level of 附件/
+  const used = new Set([...notes.values()].map((n) => fmGet(n.text || "", "id")).filter(Boolean));
+  let id;
+  do id = crypto.randomUUID().replace(/-/g, "").slice(0, 10); while (used.has(id));
+  const s = editor.selectionStart, e = editor.selectionEnd;
+  const m = /^---[ \t]*\r?\n/.exec(editor.value);
+  const add = m ? `id: ${id}\n` : `---\nid: ${id}\n---\n`;
+  insertText(add, m ? m[0].length : 0, m ? m[0].length : 0);
+  editor.setSelectionRange(s + add.length, e + add.length);
+  return id;
+}
+const fileUrl = (p) => "/api/file?path=" + encodeURIComponent(p);
+/** ![[image.png]], ![[image.png|300]], ![[image.png|300x200]] */
+function imageEmbed(raw, opts) {
+  const [target, alias] = splitOnce(raw, "|");
+  const name = target.trim();
+  const path = resolveFile(name, opts.selfPath || current);
+  if (!path) return `<span class="img-missing" title="${esc(t("Image not found in the notes folder"))}">${esc(t("🖼️ Not found: {name}", { name }))}</span>`;
+  const size = /^\s*(\d+)(?:x(\d+))?\s*$/.exec(alias || "");
+  const dims = size ? ` width="${size[1]}"${size[2] ? ` height="${size[2]}"` : ""}` : "";
+  const alt = size ? fileName(path) : (alias?.trim() || fileName(path));
+  return `<img class="att" src="${esc(fileUrl(path))}" alt="${esc(alt)}" title="${esc(path)}" loading="lazy"${dims}>`;
+}
+
+// ═════════ Markdown renderer (escape first, then convert) ═════════
+const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const TASK_RE = /^\[([ xX])\]\s+([\s\S]*)$/;
+const HR_RE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+const FENCE_RE = /^\s*(`{3,}|~{3,})\s*([\w+#.-]*)/;
+const EMBED_LINE_RE = /^\s*!\[\[([^\]\n]+)\]\]\s*$/;
+const TABLE_SEP_RE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const CALLOUT_ICON = { note: "ℹ️", info: "ℹ️", tip: "💡", hint: "💡", important: "❗", warning: "⚠️", caution: "⚠️", attention: "⚠️",
+  danger: "⛔", error: "⛔", bug: "🐞", failure: "❌", fail: "❌", example: "📋", quote: "💬", cite: "💬", success: "✅", check: "✅", done: "✅",
+  question: "❓", faq: "❓", help: "❓", todo: "☑️", abstract: "📝", summary: "📝", tldr: "📝" };
+
+function renderMarkdown(text, opts = {}) {
+  const fm = parseFrontmatter(text);
+  const lines = text.split(/\r?\n/).map((t, ln) => ({ t, ln })).slice(fm.bodyStart);
+  return (fm.props.length && !opts.embed && !opts.noProps ? propsTable(fm.props) : "") + renderBlocks(lines, opts);
+}
+
+function propsTable(props) {
+  return `<table class="props">${props.map(([k, v]) => {
+    const val = unquote(v);
+    const href = /^url$/i.test(k) ? safeHref(val) : null;
+    return `<tr><td>${esc(k)}</td><td>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(val)}</a>` : esc(val)}</td></tr>`;
+  }).join("")}</table>`;
+}
+
+const isBlank = (s) => /^\s*$/.test(s);
+const isTableStart = (L, i) => L[i].t.includes("|") && i + 1 < L.length && L[i + 1].t.includes("-") && TABLE_SEP_RE.test(L[i + 1].t);
+const startsBlock = (L, i) => {
+  const t = L[i].t;
+  return FENCE_RE.test(t) || /^#{1,6}\s/.test(t) || /^\s*>/.test(t) || LIST_RE.test(t) || HR_RE.test(t) || EMBED_LINE_RE.test(t) || isTableStart(L, i);
+};
+
+function renderBlocks(L, opts) {
+  let out = "", i = 0, m;
+  while (i < L.length) {
+    const { t } = L[i];
+    if (isBlank(t)) { i++; continue; }
+
+    if ((m = FENCE_RE.exec(t))) {                               // ``` code
+      const fence = m[1], lang = m[2], body = [];
+      const close = new RegExp("^\\s*" + (fence[0] === "`" ? "`" : "~") + "{" + fence.length + ",}\\s*$");
+      i++;
+      while (i < L.length && !close.test(L[i].t)) body.push(L[i++].t);
+      i++;
+      out += `<pre><code${lang ? ` data-lang="${esc(lang)}"` : ""}>${esc(body.join("\n"))}</code></pre>`;
+      continue;
+    }
+    if ((m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(t))) {          // headings
+      const lvl = m[1].length;
+      out += `<h${lvl} id="${esc("h-" + slug(m[2]))}">${inline(m[2], opts)}</h${lvl}>`;
+      i++; continue;
+    }
+    if (HR_RE.test(t)) { out += "<hr>"; i++; continue; }
+    if ((m = EMBED_LINE_RE.exec(t))) { out += embedBlock(m[1], opts); i++; continue; }
+
+    if (/^\s*>/.test(t)) {                                       // quote / callout
+      const inner = [];
+      while (i < L.length && /^\s*>/.test(L[i].t)) { inner.push({ t: L[i].t.replace(/^\s*>\s?/, ""), ln: L[i].ln }); i++; }
+      const c = /^\[!([\w-]+)\]([+-]?)\s*(.*)$/.exec(inner[0].t);
+      if (c) {
+        const type = c[1].toLowerCase();
+        const title = c[3] ? inline(c[3], opts) : esc(type[0].toUpperCase() + type.slice(1));
+        out += `<div class="callout" data-callout="${esc(type)}"><div class="callout-title">${CALLOUT_ICON[type] || "ℹ️"} ${title}</div><div class="callout-body">${renderBlocks(inner.slice(1), opts)}</div></div>`;
+      } else out += `<blockquote>${renderBlocks(inner, opts)}</blockquote>`;
+      continue;
+    }
+
+    if (isTableStart(L, i)) {                                    // table
+      const cells = (s) => s.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+      const head = cells(t);
+      const aligns = cells(L[i + 1].t).map((a) => (a.startsWith(":") && a.endsWith(":") ? "center" : a.endsWith(":") ? "right" : a.startsWith(":") ? "left" : ""));
+      i += 2;
+      const rows = [];
+      while (i < L.length && L[i].t.includes("|") && !isBlank(L[i].t)) rows.push(cells(L[i++].t));
+      const cell = (tag, c, k) => `<${tag}${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}>${inline(c, opts)}</${tag}>`;
+      out += `<table><thead><tr>${head.map((c, k) => cell("th", c, k)).join("")}</tr></thead><tbody>${
+        rows.map((r) => `<tr>${head.map((_, k) => cell("td", r[k] ?? "", k)).join("")}</tr>`).join("")}</tbody></table>`;
+      continue;
+    }
+
+    if (LIST_RE.test(t)) {                                       // list (nested)
+      const items = [];
+      while (i < L.length) {
+        const s = L[i].t, lm = LIST_RE.exec(s);
+        if (lm && !HR_RE.test(s)) {
+          items.push({ indent: lm[1].replace(/\t/g, "    ").length, ordered: /\d/.test(lm[2]), start: parseInt(lm[2], 10), text: lm[3], ln: L[i].ln, children: [] });
+          i++; continue;
+        }
+        if (!isBlank(s) && /^\s+/.test(s) && items.length) { items[items.length - 1].text += "\n" + s.trim(); i++; continue; }
+        break;
+      }
+      out += renderList(buildTree(items), opts);
+      continue;
+    }
+
+    const para = [];                                             // paragraph (a single line break = <br>, as in Obsidian)
+    while (i < L.length && !isBlank(L[i].t) && (para.length === 0 || !startsBlock(L, i))) para.push(L[i++].t);
+    out += `<p>${para.map((s) => inline(s, opts)).join("<br>")}</p>`;
+  }
+  return out;
+}
+
+function buildTree(items) {
+  const root = { indent: -1, children: [] }, stack = [root];
+  for (const it of items) {
+    while (stack.length > 1 && it.indent <= stack[stack.length - 1].indent) stack.pop();
+    stack[stack.length - 1].children.push(it);
+    stack.push(it);
+  }
+  return root.children;
+}
+function renderList(items, opts) {
+  let out = "", k = 0;
+  while (k < items.length) {
+    const ordered = items[k].ordered, group = [];
+    while (k < items.length && items[k].ordered === ordered) group.push(items[k++]);
+    const tag = ordered ? "ol" : "ul";
+    const task = group.some((g) => TASK_RE.test(g.text));
+    out += `<${tag}${ordered && group[0].start > 1 ? ` start="${group[0].start}"` : ""}${task ? ' class="contains-task"' : ""}>${group.map((g) => renderItem(g, opts)).join("")}</${tag}>`;
+  }
+  return out;
+}
+function renderItem(g, opts) {
+  const body = (s) => s.split("\n").map((x) => inline(x, opts)).join("<br>");
+  const kids = g.children.length ? renderList(g.children, opts) : "";
+  const tm = TASK_RE.exec(g.text);
+  if (tm) {
+    const done = tm[1] !== " ";
+    const attr = opts.embed ? " disabled" : ` data-line="${g.ln}"`;
+    return `<li class="task${done ? " done" : ""}"><input type="checkbox" class="task-box"${done ? " checked" : ""}${attr}><span>${body(tm[2])}</span>${kids}</li>`;
+  }
+  return `<li>${body(g.text)}${kids}</li>`;
+}
+
+/** Inline formatting: pull links and code out into placeholders first, escape the rest, then apply bold, italics, etc. */
+function inline(src, opts = {}) {
+  const ph = [];
+  const hold = (html) => "\u0001" + (ph.push(html) - 1) + "\u0002";
+  let s = String(src).replace(/[\u0001\u0002]/g, "");
+  s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (_, __, code) => hold(`<code>${esc(code.trim())}</code>`));
+  s = s.replace(/(!?)\[\[([^\]\n]+)\]\]/g, (_, bang, t) => hold(DOC_EXT_RE.test(splitOnce(t, "|")[0].trim()) ? docLink(t, opts) : IMG_EXT_RE.test(splitOnce(t, "|")[0].trim())
+    ? (bang ? imageEmbed(t, opts) : imageLink(t, opts)) : wikiLink(t, opts)));
+  s = s.replace(/!\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, alt, url) => {
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && IMG_EXT_RE.test(url.split(/[?#]/)[0])) {   // relative path → an image inside notes
+      const p = resolveFile(url.split(/[?#]/)[0], opts.selfPath || current);
+      return hold(p ? `<img class="att" src="${esc(fileUrl(p))}" alt="${esc(alt)}" title="${esc(p)}" loading="lazy">` : `<span class="img-missing">${esc(t("🖼️ Not found: {name}", { name: url }))}</span>`);
+    }
+    const img = safeImg(url);
+    return hold(img ? `<img src="${esc(img)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">` : esc(alt));
+  });
+  s = s.replace(/\[([^\]\n]+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, text, url) => hold(mdLink(text, url, opts)));
+  s = s.replace(/\bhttps?:\/\/[^\s<>"'`\u0001\u0002]+/g, (url) => {
+    const trail = /[).,;:!?\]]+$/.exec(url)?.[0] ?? "";
+    const u = trail ? url.slice(0, -trail.length) : url;
+    return hold(extLink(u, esc(u))) + trail;
+  });
+  s = esc(s)
+    .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, "<strong>$1</strong>")
+    .replace(/__(?=\S)([\s\S]*?\S)__/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*(?=[^\s*])([\s\S]*?[^\s*])\*(?!\*)/g, "$1<em>$2</em>")
+    .replace(/(^|[^\w])_(?=[^\s_])([\s\S]*?[^\s_])_(?!\w)/g, "$1<em>$2</em>")
+    .replace(/~~(?=\S)([\s\S]*?\S)~~/g, "<del>$1</del>")
+    .replace(/==(?=\S)([\s\S]*?\S)==/g, "<mark>$1</mark>")
+    .replace(TAG_RE, (_, pre, tag) => `${pre}<a class="tag" href="#" data-tag="${tag}">#${tag}</a>`);
+  return s.replace(/\u0001(\d+)\u0002/g, (_, k) => ph[k]);
+}
+
+function wikiLink(raw, opts) {
+  const [target, alias] = splitOnce(raw, "|");
+  const [name, heading] = splitOnce(target, "#");
+  const n = name.trim(), hd = (heading || "").trim();
+  const path = n ? resolveLink(n) : opts.selfPath || null;
+  const label = alias?.trim() || (n || "") + (hd ? (n ? " › " : "") + hd : "");
+  return `<a class="wikilink${path ? "" : " unresolved"}" href="?path=${esc(encodeURIComponent(path || n))}" data-note="${esc(n)}" data-heading="${esc(hd)}"${path ? "" : ` title="${esc(t("Note doesn't exist yet — click to create"))}"`}>${esc(label)}</a>`;
+}
+
+/** [[file.pdf]]: click to open with a desktop app */
+function docLink(raw, opts) {
+  const [target, alias] = splitOnce(raw, "|");
+  const path = resolveFile(target.trim(), opts.selfPath || current);
+  return `<a class="doc${path ? "" : " unresolved"}" href="#" data-open="${esc(path || "")}" title="${esc(path ? t("Click to open in a desktop app") : t("File not found in the notes folder"))}">${docIcon(target)} ${esc(alias?.trim() || fileName(target.trim()))}</a>`;
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.("a.doc[data-open]");
+  if (!a) return;
+  e.preventDefault(); openDoc(a.dataset.open || null);
+});
+/** [[image.png]] (without !): a link that opens the full image */
+function imageLink(raw, opts) {
+  const [target, alias] = splitOnce(raw, "|");
+  const path = resolveFile(target.trim(), opts.selfPath || current);
+  const label = esc(alias?.trim() || target.trim());
+  return path ? `<a class="ext" href="${esc(fileUrl(path))}" target="_blank" rel="noopener">🖼️ ${label}</a>` : `<span class="img-missing">🖼️ ${label}</span>`;
+}
+
+function mdLink(text, url, opts) {
+  const label = inline(text, opts);
+  let decoded = url;
+  try { decoded = decodeURI(url); } catch {}
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(decoded) && /\.md(#.*)?$/i.test(decoded)) {   // relative .md link → treated as a wikilink
+    const [p, hd] = splitOnce(decoded.replace(/\.md(?=#|$)/i, ""), "#");
+    const path = resolveLink(p);
+    return `<a class="wikilink${path ? "" : " unresolved"}" href="#" data-note="${esc(p)}" data-heading="${esc(hd || "")}">${label}</a>`;
+  }
+  return extLink(url, label);
+}
+
+function extLink(url, labelHtml) {
+  const href = safeHref(url);
+  if (!href) return labelHtml;
+  const bm = /^https?:/i.test(href) ? bmByKey.get(urlKeySafe(href)) : null;
+  const bmIcon = bm && dataIcon(bm.icon);
+  const icon = bmIcon ? `<img class="bmicon" src="${esc(bmIcon)}" alt="">` : "";
+  return `<a class="ext${bm ? " is-bm" : ""}" href="${esc(href)}" target="_blank" rel="noopener noreferrer"${bm ? ` title="${esc(t("Bookmark: {title}", { title: bm.title }))}"` : ""}>${icon}${labelHtml}</a>`;
+}
+
+function embedBlock(raw, opts) {
+  if (DOC_EXT_RE.test(splitOnce(raw, "|")[0].trim())) return `<p>${docLink(raw, opts)}</p>`;
+  if (IMG_EXT_RE.test(splitOnce(raw, "|")[0].trim())) return `<p>${imageEmbed(raw, opts)}</p>`;
+  const name = splitOnce(splitOnce(raw, "|")[0], "#")[0].trim();
+  const path = resolveLink(name);
+  const link = wikiLink(raw, opts);
+  if (!path || opts.embed || path === opts.selfPath) return `<p>${link}</p>`;   // embed at most 1 level deep
+  const text = path === current ? editor.value : notes.get(path).text;
+  return `<div class="embed"><div class="embed-title">📄 ${link}</div>${renderMarkdown(text, { embed: true, selfPath: path })}</div>`;
+}
+
+// ═════════ Saving ═════════
+function setStatus(s, msg) {
+  saveState = s;
+  const el = $("#status");
+  el.textContent = { saved: t("🟢 Saved"), dirty: t("🟡 Unsaved"), saving: t("🟡 Saving…"), error: t("🔴 Save failed") }[s];
+  el.title = s === "error" ? t("Couldn't save ({msg}). Will retry automatically once the local service is back.", { msg }) : "";
+}
+
+let saveTimer = null, saveChain = Promise.resolve();
+const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 800); };
+function saveNow() {
+  clearTimeout(saveTimer);
+  saveChain = saveChain.then(async () => {
+    if (!dirty || !current) return;
+    const path = current, n = notes.get(path), v = editVersion, text = editor.value;
+    setStatus("saving");
+    try {
+      const r = await api("/api/note", { method: "PUT", body: { path, text, baseRev: n.rev } });
+      if (r.status === 409 && r.j.text !== undefined) {
+        // the file was changed elsewhere (e.g. in Obsidian): the file wins
+        Object.assign(n, { text: r.j.text, rev: r.j.rev, mtime: Number(r.j.rev) || Date.now() });
+        if (current === path) { editor.value = n.text; dirty = false; renderPreview(); }
+        reindex(); renderRight(); setStatus("saved");
+        toast(t("This note was changed elsewhere (e.g. Obsidian). The file version has been loaded; your latest changes were not saved"));
+        return;
+      }
+      if (!r.ok) throw new Error(r.j.error || r.status);
+      Object.assign(n, { text, rev: r.j.rev, mtime: Number(r.j.rev) || Date.now() });
+      if (editVersion === v && current === path) dirty = false;
+      idx.set(path, analyse(current === path ? editor.value : text));
+      setStatus(dirty ? "dirty" : "saved");
+      if (dirty) scheduleSave();
+    } catch (e) {
+      setStatus("error", e.message);
+    }
+  });
+  return saveChain;
+}
+addEventListener("focus", () => { if (saveState === "error") saveNow(); });
+setInterval(() => { if (saveState === "error") saveNow(); }, 15000);
+addEventListener("beforeunload", (e) => { if (dirty || saveState === "saving") e.preventDefault(); });
+
+// ═════════ Left column: folder tree, search ═════════
+const DT_NOTE = "application/x-note-path";
+
+function noteMatches(p, q) {
+  if (!q) return true;
+  if (q.startsWith("#")) { const t = q.slice(1); return (idx.get(p)?.tags || []).some((x) => x.toLowerCase().startsWith(t)); }
+  return baseName(p).toLowerCase().includes(q);
+}
+
+function renderTree() {
+  renderTabs();
+  const q = $("#search").value.trim().toLowerCase();
+  const root = { path: "", folders: new Map(), notes: [], files: [] };
+  const ensure = (fp) => {
+    let node = root, acc = "";
+    for (const part of fp.split("/").filter(Boolean)) {
+      acc = joinPath(acc, part);
+      if (!node.folders.has(part)) node.folders.set(part, { name: part, path: acc, folders: new Map(), notes: [], files: [] });
+      node = node.folders.get(part);
+    }
+    return node;
+  };
+  if (!q) for (const f of folders) ensure(f);
+  for (const p of notes.keys()) if (noteMatches(p, q)) ensure(folderOf(p)).notes.push(p);
+  if (!q) for (const p of files) ensure(folderOf(p)).files.push(p);
+  // 附件/<id> folders: show the note's name instead (the folder itself still uses the id)
+  attachOwner = new Map();
+  for (const p of notes.keys()) { const id = noteIdOf(p); if (id) attachOwner.set(id.toLowerCase(), p); }
+  const box = $("#tree");
+  // "Top level": click = deselect the folder, so new notes / folders go to the top level; drop a note on it = move to the top level
+  const top = h("div", { class: "row folder root" + (selectedFolder === "" ? " selected" : ""), "data-path": "", style: "padding-left:8px", title: t("Top level (deselect folder)"), role: "treeitem" },
+    h("span", { class: "nm", text: t("🏠 Top level") }));
+  top.onclick = () => { selectedFolder = ""; renderTree(); };
+  box.replaceChildren(...(q ? [] : [top]), ...renderTreeNode(root, 0, !!q));
+  if (!notes.size && !folders.size) box.append(h("div", { class: "row", style: "opacity:.6; cursor:default", text: t("No notes yet — click “＋ Note” to start") }));
+}
+
+let attachOwner = new Map();                         // id (lower case) → note path
+/** Folder display name: 附件/<id> uses the name of the note that owns it */
+function folderLabel(f) {
+  const m = /^附件\/([^/]+)$/.exec(f.path);   // i18n-ok
+  if (!m) return { text: "📁 " + (f.path === "附件" ? t("Attachments") : f.name), sort: f.name, title: f.path };   // i18n-ok
+  const owner = attachOwner.get(m[1].toLowerCase());
+  return owner ? { text: "🖼️ " + baseName(owner), sort: baseName(owner), title: t("Images of {name} ({path})", { name: baseName(owner), path: f.path }) }
+    : { text: "🖼️ " + f.name, sort: "\uffff" + f.name, title: t("{path} (no matching note found)", { path: f.path }) };
+}
+function renderTreeNode(node, depth, forceOpen) {
+  const out = [];
+  const cmp = (a, b) => a.localeCompare(b, "zh-Hant");
+  const tail = [];                                   // the attachments (images) folder goes at the bottom, below even the top-level notes
+  for (const f of [...node.folders.values()].sort((a, b) => cmp(folderLabel(a).sort, folderLabel(b).sort))) {
+    const dst = f.path === "附件" ? tail : out, lbl = folderLabel(f);   // i18n-ok
+    const open = forceOpen || expanded.has(f.path);
+    const fixed = isAttachDir(f.path);                 // the attachments folder cannot be dragged or deleted
+    const row = h("div", { class: "row folder" + (selectedFolder === f.path ? " selected" : ""), "data-path": f.path, style: `padding-left:${8 + depth * 14}px`, title: lbl.title + (fixed ? "" : t(" (can be dragged to another folder)")), role: "treeitem", "aria-expanded": String(open), draggable: fixed ? null : "true" },
+      h("span", { class: "chev", text: open ? "▾" : "▸" }), h("span", { class: "nm", text: lbl.text }),
+      fixed ? null : h("button", { class: "del", type: "button", title: t("Delete this folder (including all notes inside)"), "aria-label": t("Delete folder {name}", { name: f.name }), text: "🗑️",
+        onclick: (e) => { e.stopPropagation(); deleteFolder(f.path); } }));
+    row.onclick = () => {
+      if (selectedFolder === f.path && open) expanded.delete(f.path); else expanded.add(f.path);
+      selectedFolder = f.path; saveExpanded(); renderTree();
+    };
+    dst.push(row);
+    if (open) dst.push(...renderTreeNode(f, depth + 1, forceOpen));
+  }
+  for (const p of node.notes.sort((a, b) => noteRank(a) - noteRank(b) || cmp(baseName(a), baseName(b)))) {   // order set by dragging first, the rest by name
+    const row = h("div", { class: "row note" + (p === current ? " current" : ""), "data-path": p, style: `padding-left:${8 + depth * 14 + 24}px`, title: p, draggable: "true", role: "treeitem" },
+      h("span", { class: "nm", text: taskIcon(p) + baseName(p) }));
+    row.onclick = () => openNote(p);
+    row.ondragstart = (e) => { e.dataTransfer.setData(DT_NOTE, p); e.dataTransfer.effectAllowed = "move"; row.classList.add("dragging"); };
+    row.ondragend = () => row.classList.remove("dragging");
+    out.push(row);
+  }
+  // image: click to enlarge
+  for (const p of (node.files || []).sort((a, b) => cmp(fileName(a), fileName(b)))) {
+    const doc = DOC_EXT_RE.test(p);
+    const row = h("div", { class: "row file", style: `padding-left:${8 + depth * 14 + 24}px`, title: doc ? t("{path} (click to open in a desktop app)", { path: p }) : p, role: "treeitem" },
+      doc ? h("span", { class: "ficon", text: docIcon(p) }) : h("img", { class: "thumb", src: fileUrl(p), alt: "", loading: "lazy" }), h("span", { class: "nm", text: fileName(p) }));
+    row.onclick = () => (doc ? openDoc(p) : openLightbox(fileUrl(p), p));
+    row.append(h("button", { class: "del", type: "button", title: doc ? t("Delete this file") : t("Delete this image"), "aria-label": t("Delete {name}", { name: fileName(p) }), text: "🗑️",
+      onclick: (e) => { e.stopPropagation(); deleteImage(p); } }));
+    out.push(row);
+  }
+  return [...out, ...tail];
+}
+
+// ── Note order: one list of file names per folder, stored in settings.json (notesOrder) ──
+let noteOrder = {};
+const noteRank = (p) => { const i = (noteOrder[folderOf(p)] || []).indexOf(fileName(p)); return i < 0 ? 1e9 : i; };
+async function loadNoteOrder() {
+  const r = await api("/api/settings").catch(() => null);
+  const o = r?.ok && r.j.data?.notesOrder;
+  noteOrder = o && typeof o === "object" ? o : {};
+}
+/** Put path before / after target in the same folder (no target = at the end), then save */
+async function placeNote(path, target, after) {
+  const folder = folderOf(path), cmp = (a, b) => a.localeCompare(b, "zh-Hant");
+  const list = [...notes.keys()].filter((p) => folderOf(p) === folder && p !== path)
+    .sort((a, b) => noteRank(a) - noteRank(b) || cmp(baseName(a), baseName(b))).map(fileName);
+  const i = target ? list.indexOf(fileName(target)) : -1;
+  list.splice(i < 0 ? list.length : i + (after ? 1 : 0), 0, fileName(path));
+  noteOrder = { ...noteOrder, [folder]: list };
+  renderTree();
+  // read the latest settings first, then merge, so the Timeline's settings are not overwritten
+  const cur = await api("/api/settings").catch(() => null);
+  const data = { ...(cur?.ok ? cur.j.data : {}), notesOrder: noteOrder };
+  const w = await api("/api/settings", { method: "PUT", body: { data } }).catch(() => null);
+  if (!w?.ok) toast(t("Couldn't save the order"));
+}
+
+// Dragging a note: onto the top / bottom of another note = reorder (and move if the folder differs); onto a folder = move; onto empty space = move to the top level
+const tree = $("#tree");
+let dragNote = null, dragFolder = null;
+const DT_FOLDER = "application/x-note-folder";
+const isAttachDir = (p) => p === "附件" || p.startsWith("附件/");   // i18n-ok
+const inside = (p, dir) => p === dir || p.startsWith(dir + "/");
+tree.addEventListener("dragstart", (e) => {
+  dragNote = e.target.closest?.(".row.note")?.dataset.path || null;
+  const fr = !dragNote && e.target.closest?.(".row.folder[draggable]");
+  dragFolder = fr ? fr.dataset.path : null;
+  if (dragFolder) { e.dataTransfer.setData(DT_FOLDER, dragFolder); e.dataTransfer.effectAllowed = "move"; fr.classList.add("dragging"); }
+});
+tree.addEventListener("dragend", () => { dragNote = null; dragFolder = null; clearDrop(); tree.querySelectorAll(".dragging").forEach((r) => r.classList.remove("dragging")); });
+const clearDrop = () => { tree.classList.remove("drop-root"); tree.querySelectorAll(".row.folder.drop,.row.note.drop-before,.row.note.drop-after").forEach((r) => r.classList.remove("drop", "drop-before", "drop-after")); };
+const dropAfter = (row, e) => { const b = row.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; };
+tree.addEventListener("dragover", (e) => {
+  if (dragFolder && e.dataTransfer.types.includes(DT_FOLDER)) {
+    clearDrop();
+    const row = e.target.closest(".row.folder");
+    const dest = row ? row.dataset.path : "";
+    if (inside(dest, dragFolder) || isAttachDir(dest) || folderOf(dragFolder) === dest) return;   // cannot move into itself, into attachments, or to where it already is
+    e.preventDefault();
+    if (row) row.classList.add("drop"); else tree.classList.add("drop-root");
+    return;
+  }
+  if (!e.dataTransfer.types.includes(DT_NOTE)) return;
+  e.preventDefault();
+  clearDrop();
+  const nrow = e.target.closest(".row.note");
+  if (nrow && nrow.dataset.path !== dragNote) { nrow.classList.add(dropAfter(nrow, e) ? "drop-after" : "drop-before"); return; }
+  if (nrow) return;
+  const row = e.target.closest(".row.folder");
+  if (row) row.classList.add("drop"); else tree.classList.add("drop-root");
+});
+// click empty space in the tree = deselect the folder
+tree.addEventListener("click", (e) => { if (e.target === tree && selectedFolder) { selectedFolder = ""; renderTree(); } });
+tree.addEventListener("dragleave", (e) => { if (!tree.contains(e.relatedTarget)) clearDrop(); });
+tree.addEventListener("drop", (e) => {
+  const fromDir = e.dataTransfer.getData(DT_FOLDER);
+  if (fromDir) {
+    clearDrop();
+    const dest = e.target.closest(".row.folder")?.dataset.path ?? "";
+    if (inside(dest, fromDir) || isAttachDir(dest) || folderOf(fromDir) === dest) return;
+    e.preventDefault();
+    moveFolder(fromDir, joinPath(dest, fileName(fromDir)));
+    return;
+  }
+  const from = e.dataTransfer.getData(DT_NOTE);
+  clearDrop();
+  if (!from) return;
+  e.preventDefault();
+  const nrow = e.target.closest(".row.note");
+  if (nrow) {
+    const target = nrow.dataset.path, after = dropAfter(nrow, e);
+    if (target === from) return;
+    if (folderOf(target) === folderOf(from)) { placeNote(from, target, after); return; }
+    const to = joinPath(folderOf(target), baseName(from) + ".md");
+    moveNote(from, to).then(() => { if (notes.has(to)) placeNote(to, target, after); });
+    return;
+  }
+  const folder = e.target.closest(".row.folder")?.dataset.path ?? "";
+  if (folderOf(from) !== folder) moveNote(from, joinPath(folder, baseName(from) + ".md"));
+});
+
+function renderResults() {
+  const q = $("#search").value.trim().toLowerCase();
+  const box = $("#results");
+  if (!q) { box.replaceChildren(); return; }
+  const isTag = q.startsWith("#");
+  const hits = [];
+  for (const n of notes.values()) {
+    const text = n.path === current ? editor.value : n.text;
+    if (isTag) {
+      if (noteMatches(n.path, q)) hits.push({ n, snip: (idx.get(n.path)?.tags || []).map((t) => "#" + t).join(" ") });
+      continue;
+    }
+    const pos = text.toLowerCase().indexOf(q);
+    if (pos < 0) continue;
+    const start = Math.max(0, pos - 30);
+    hits.push({ n, snip: (start > 0 ? "…" : "") + text.slice(start, pos + q.length + 60).replace(/\s+/g, " ") + "…" });
+  }
+  hits.sort((a, b) => b.n.mtime - a.n.mtime);
+  box.replaceChildren(h("h4", { text: isTag ? t("Tags ({n})", { n: hits.length }) : t("Full-text search ({n})", { n: hits.length }) }),
+    ...hits.slice(0, 30).map(({ n, snip }) => {
+      const s = h("div", { class: "snip" });
+      setHighlighted(s, snip, isTag ? "" : q);
+      return h("div", { class: "result", title: n.path, onclick: () => openNote(n.path) }, h("div", { class: "rname", text: baseName(n.path) }), s);
+    }));
+}
+function onSearch() { renderTree(); renderResults(); }
+$("#search").addEventListener("input", onSearch);
+function searchFor(q) { $("#search").value = q; onSearch(); $("#search").focus(); }
+
+// ═════════ Middle: open, create, rename, delete ═════════
+function showNoteUI(on) {
+  $("#center").classList.toggle("no-note", !on);
+  $("#title").disabled = !on;
+  if (!on) { $("#title").value = ""; renderWelcome(); document.title = t("Notes · Cockpit"); }
+}
+
+async function openNote(path, { push = true, heading = null } = {}) {
+  if (!notes.has(path)) return;
+  if (current && current !== path && dirty) await saveNow();
+  addTab(path);
+  recordRecent("note", path);
+  current = path;
+  const n = notes.get(path);
+  editor.load(n.text);
+  dirty = false;
+  setStatus("saved");
+  $("#title").value = baseName(path);
+  $("#title").title = path;
+  showNoteUI(true);
+  selectedFolder = folderOf(path);
+  addFolderChain(selectedFolder);
+  let acc = "";
+  for (const part of selectedFolder.split("/").filter(Boolean)) { acc = joinPath(acc, part); expanded.add(acc); }
+  saveExpanded();
+  closeAc();
+  renderPreview(); renderTree(); renderRight();
+  const qs = "?path=" + encodeURIComponent(path);
+  if (push && location.search !== qs) history.pushState({ path }, "", qs);
+  document.title = t("{name} · Notes", { name: baseName(path) });
+  if (heading) requestAnimationFrame(() => scrollToHeading(heading));
+}
+
+function scrollToHeading(heading) {
+  if (mode !== "edit") {
+    document.getElementById("h-" + slug(heading))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const lines = editor.value.split("\n");
+  const want = heading.trim().toLowerCase();
+  const ln = lines.findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#{1,6}\s+/, "").trim().toLowerCase() === want);
+  if (ln < 0) return;
+  const pos = lines.slice(0, ln).join("\n").length + (ln ? 1 : 0);
+  editor.focus();
+  editor.scrollToPos(pos);
+}
+
+const findCaseless = (path) => [...notes.keys()].find((p) => p.toLowerCase() === path.toLowerCase());
+
+async function createNote(path, text, { push = true } = {}) {
+  const existing = findCaseless(path);
+  if (existing) { await openNote(existing, { push }); return existing; }
+  const r = await api("/api/note", { method: "PUT", body: { path, text, baseRev: null } });
+  if (r.status === 409 && r.j.text !== undefined) {
+    notes.set(path, { path, text: r.j.text, rev: r.j.rev, mtime: Number(r.j.rev) || Date.now() });
+  } else if (!r.ok) {
+    toast(t("Couldn't create: {err}", { err: r.j.error || r.status }));
+    return null;
+  } else notes.set(path, { path, text, rev: r.j.rev, mtime: Date.now() });
+  addFolderChain(folderOf(path));
+  reindex();
+  await openNote(path, { push });
+  touchTab(path);                                     // a newly created note is not a temporary tab
+  if (mode === "preview") setMode(lastNonPreview);
+  editor.focus();
+  editor.setSelectionRange(editor.value.length, editor.value.length);
+  return path;
+}
+
+/** Click a [[link]]: open it if it exists, otherwise create it (in the same folder as the current note) */
+async function openOrCreate(name, heading) {
+  const path = name ? resolveLink(name) : current;
+  if (path) return openNote(path, { heading: heading || null });
+  if (DOC_EXT_RE.test(name || "")) return openDoc(resolveFile(name, current));
+  if (IMG_EXT_RE.test(name || "")) return;
+  const clean = name.replace(/\.md$/i, "").split("/").map(sanitizeName).filter(Boolean).join("/");
+  if (!clean) return;
+  const p = (name.includes("/") ? clean : joinPath(current ? folderOf(current) : selectedFolder, clean)) + ".md";
+  await createNote(p, `# ${baseName(p)}\n\n`);
+}
+
+async function newNote() {
+  const { action, value } = await ask({ heading: t("New note"), text: selectedFolder ? t("Will be created in “{folder}”", { folder: selectedFolder }) : t("Will be created at the top level (select a folder on the left to put it there)"), input: "" });
+  if (action !== "ok") return;
+  const name = sanitizeName(value);
+  if (!name) { toast(t("Note name can't be empty")); return; }
+  await createNote(joinPath(selectedFolder, name) + ".md", `# ${name}\n\n`);
+}
+
+async function newFolder() {
+  const { action, value } = await ask({ heading: t("New folder"), text: selectedFolder ? t("Will be created in “{folder}”", { folder: selectedFolder }) : "", input: "" });
+  if (action !== "ok") return;
+  const name = value.split("/").map(sanitizeName).filter(Boolean).join("/");
+  if (!name) { toast(t("Folder name can't be empty")); return; }
+  const path = joinPath(selectedFolder, name);
+  const r = await api("/api/folder", { method: "POST", body: { path } });
+  if (!r.ok) { toast(t("Couldn't create: {err}", { err: r.j.error || r.status })); return; }
+  addFolderChain(path);
+  expanded.add(path); saveExpanded();
+  selectedFolder = path;
+  renderTree();
+}
+
+async function openDaily() {
+  const d = new Date();
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const path = `日記/${ymd}.md`;   // i18n-ok
+  const existing = findCaseless(path);
+  if (existing) return openNote(existing);
+  await createNote(path, `# ${ymd}\n\n`);
+}
+
+/** Move / rename; also updates links to it in other notes */
+/** Move a whole folder: the server moves it in one go, and here every path (notes, tabs, expanded state, order) is updated to match */
+async function moveFolder(from, to) {
+  if (from === to) return;
+  if ([...folders].some((f) => f.toLowerCase() === to.toLowerCase())) { toast(t("“{folder}” already has a folder with that name", { folder: folderOf(to) || t("Top level") })); return; }
+  if (dirty) await saveNow();
+  await saveChain;
+  const r = await api("/api/folder/move", { method: "POST", body: { from, to } });
+  if (!r.ok) { toast(t("Couldn't move: {err}", { err: r.j.error || r.status })); return; }
+  const re = (p) => (inside(p, from) ? to + p.slice(from.length) : p);
+  const moved = [...notes].map(([p, n]) => { const np = re(p); if (np !== p) { n.path = np; renameTab(p, np); } return [np, n]; });
+  notes.clear(); for (const [p, n] of moved) notes.set(p, n);
+  folders = new Set([...folders].map(re));
+  for (const p of [...expanded]) if (inside(p, from)) { expanded.delete(p); expanded.add(re(p)); }
+  expanded.add(folderOf(to)); saveExpanded();
+  if (selectedFolder && inside(selectedFolder, from)) selectedFolder = re(selectedFolder);
+  const oldOrder = noteOrder;
+  noteOrder = Object.fromEntries(Object.entries(noteOrder).map(([k, v]) => [re(k), v]));
+  if (current && inside(current, from)) {
+    current = re(current);
+    history.replaceState({ path: current }, "", "?path=" + encodeURIComponent(current));
+    $("#title").title = current;
+  }
+  reindex();
+  const lr = await api("/api/notes").catch(() => null);
+  if (lr?.ok) { files = new Set(lr.j.files || []); folders = new Set(lr.j.folders); }
+  renderTree(); renderRight();
+  if (JSON.stringify(oldOrder) !== JSON.stringify(noteOrder)) {
+    const cur = await api("/api/settings").catch(() => null);
+    await api("/api/settings", { method: "PUT", body: { data: { ...(cur?.ok ? cur.j.data : {}), notesOrder: noteOrder } } }).catch(() => null);
+  }
+  toast(t("Moved “{name}” to “{folder}”", { name: fileName(from), folder: folderOf(to) || t("Top level") }));
+}
+/** Delete a folder: all notes in it are moved to .trash together (each can be restored from the trash) */
+async function deleteFolder(path) {
+  const inner = [...notes.keys()].filter((p) => inside(p, path));
+  const subs = [...folders].filter((f) => f !== path && inside(f, path)).length;
+  const text = (inner.length ? (subs ? t("It contains {n} note(s) and {subs} subfolder(s), which will all be deleted.", { n: inner.length, subs }) : t("It contains {n} note(s), which will all be deleted.", { n: inner.length })) + "\n\n" : t("This folder is empty.") + "\n\n")
+    + t("The whole folder will be moved to notes/.trash. You can restore notes one by one from “🗑️ Trash”.");
+  const { action } = await ask({ heading: t("Delete folder “{name}”?", { name: fileName(path) }), text, okText: t("Delete"), danger: true });
+  if (action !== "ok") return;
+  if (current && inside(current, path)) { clearTimeout(saveTimer); if (dirty) await saveNow(); dirty = false; }
+  await saveChain;
+  const r = await api("/api/folder?path=" + encodeURIComponent(path), { method: "DELETE" });
+  if (!r.ok) { toast(t("Couldn't delete: {err}", { err: r.j.error || r.status })); return; }
+  for (const p of inner) notes.delete(p);
+  tabs = tabs.filter((t) => !inside(t.path, path)); saveTabs();
+  if (selectedFolder && inside(selectedFolder, path)) selectedFolder = folderOf(path);
+  const wasOpen = current && inside(current, path);
+  if (wasOpen) current = null;
+  reindex();
+  const lr = await api("/api/notes").catch(() => null);
+  if (lr?.ok) { files = new Set(lr.j.files || []); folders = new Set(lr.j.folders); }
+  if (wasOpen && tabs.length) await openNote(tabs[tabs.length - 1].path);
+  else if (wasOpen) { history.pushState({}, "", location.pathname); showNoteUI(false); }
+  renderTree(); renderRight();
+  toast(t("Moved folder “{name}” to .trash", { name: fileName(path) }));
+}
+async function moveNote(from, to) {
+  if (from === to) return;
+  if ([...notes.keys()].some((p) => p !== from && p.toLowerCase() === to.toLowerCase())) {
+    toast(t("A note with that name already exists"));
+    if (current) $("#title").value = baseName(current);
+    return;
+  }
+  if (dirty) await saveNow();
+  const r = await api("/api/note/move", { method: "POST", body: { from, to } });
+  if (!r.ok) { toast(t("Couldn't move: {err}", { err: r.j.error || r.status })); if (current) $("#title").value = baseName(current); return; }
+  const n = notes.get(from);
+  notes.delete(from);
+  Object.assign(n, { path: to, rev: r.j.rev });
+  notes.set(to, n);
+  renameTab(from, to);
+  addFolderChain(folderOf(to));
+  if (current === from) {
+    current = to;
+    history.replaceState({ path: to }, "", "?path=" + encodeURIComponent(to));
+    $("#title").value = baseName(to); $("#title").title = to;
+    document.title = t("{name} · Notes", { name: baseName(to) });
+  }
+  reindex();
+  const changed = await updateLinks(from, to);
+  reindex();
+  // the server moves the image folder along with it: fetch the image and folder lists again
+  const lr = await api("/api/notes").catch(() => null);
+  if (lr?.ok) { files = new Set(lr.j.files || []); folders = new Set(lr.j.folders); }
+  renderTree(); renderRight(); renderPreview();
+  const what = baseName(from) !== baseName(to) ? t("Renamed") : t("Moved to “{folder}”", { folder: folderOf(to) || t("Top level") });
+  toast(changed ? t("{what}; updated links in {n} note(s)", { what, n: changed }) : what);
+}
+
+async function updateLinks(from, to) {
+  const oldBase = baseName(from), newBase = baseName(to);
+  const oldNoExt = from.replace(/\.md$/i, "").toLowerCase(), newNoExt = to.replace(/\.md$/i, "");
+  let count = 0;
+  for (const n of [...notes.values()]) {
+    const isCur = n.path === current;
+    const text = isCur ? editor.value : n.text;
+    const next = text.replace(/(!?\[\[)([^\]|#\n]+)([|#][^\]\n]*)?(\]\])/g, (m, open, target, rest = "", close) => {
+      const t = target.trim(), low = t.toLowerCase().replace(/\.md$/, "");
+      if (t.includes("/")) return low === oldNoExt ? open + newNoExt + rest + close : m;
+      // links by file name: the old name can no longer be found (so they pointed to this note), fix those first
+      if (oldBase !== newBase && low === oldBase.toLowerCase() && !resolveLink(t)) return open + linkName(to) + rest + close;
+      return m;
+    });
+    if (next === text) continue;
+    count++;
+    if (isCur) { editor.value = next; dirty = true; editVersion++; await saveNow(); continue; }
+    const r = await api("/api/note", { method: "PUT", body: { path: n.path, text: next, baseRev: n.rev } });
+    if (r.ok) Object.assign(n, { text: next, rev: r.j.rev, mtime: Date.now() });
+    else { count--; toast(t("Failed to update links in “{name}”", { name: baseName(n.path) })); }
+  }
+  return count;
+}
+
+async function renameCurrent() {
+  if (!current) return;
+  const name = sanitizeName($("#title").value);
+  if (!name || name === baseName(current)) { $("#title").value = baseName(current); return; }
+  await moveNote(current, joinPath(folderOf(current), name) + ".md");
+}
+$("#title").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("#title").blur(); }
+  if (e.key === "Escape") { $("#title").value = current ? baseName(current) : ""; $("#title").blur(); }
+});
+$("#title").addEventListener("blur", renameCurrent);
+
+async function deleteCurrent() {
+  const path = current;
+  if (!path) return;
+  const { action } = await ask({ heading: t("Delete \"{name}\"?", { name: baseName(path) }), text: t("The note will be moved to the notes/.trash folder; you can recover it from there."), okText: t("Delete"), danger: true });
+  if (action !== "ok") return;
+  clearTimeout(saveTimer);
+  dirty = false;
+  await saveChain;
+  const r = await api("/api/note?path=" + encodeURIComponent(path), { method: "DELETE" });
+  if (!r.ok) { toast(t("Couldn't delete: {err}", { err: r.j.error || r.status })); return; }
+  notes.delete(path);
+  const ti = tabs.findIndex((t) => t.path === path);
+  tabs = tabs.filter((t) => t.path !== path); saveTabs();
+  current = null;
+  reindex();
+  const next = tabs[Math.min(Math.max(ti, 0), tabs.length - 1)];
+  if (next) await openNote(next.path);
+  else { history.pushState({}, "", location.pathname); showNoteUI(false); renderTree(); renderRight(); }
+  toast(t("Moved “{name}” to .trash", { name: baseName(path) }));
+}
+
+$("#newNoteBtn").onclick = newNote;
+$("#newTaskBtn").onclick = newTask;
+$("#newFolderBtn").onclick = newFolder;
+$("#dailyBtn").onclick = openDaily;
+$("#deleteBtn").onclick = deleteCurrent;
+$("#printBtn").onclick = () => printCurrent();
+
+// ── Print: a note prints title + content; a task also prints group / dates / status / description ──
+let printing = false;
+async function printCurrent() {
+  if (!current) { toast(t("No note selected — nothing to print")); return; }
+  if (printing) return;
+  printing = true;
+  const area = $("#printArea");
+  try {
+    const text = editor.value, isTask = editor.isTask, p = editor.prefix;
+    const fmtD = (v) => (DATE_RE.test(v) ? new Date(v + "T00:00").toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric", weekday: "short" }) : "");
+    let meta = "";
+    if (isTask) {
+      const sv = fmRaw(p, "start"), ev = fmRaw(p, "end"), gv = fmRaw(p, "group").trim(), dv = fmRaw(p, "description").trim();
+      let span = "";
+      if (DATE_RE.test(sv) && DATE_RE.test(ev)) span = t(" ({n} days)", { n: Math.round((new Date(ev) - new Date(sv)) / 864e5) + 1 });
+      const rows = [
+        [t("Type"), "📌 Task"],
+        gv && ["Group", esc(gv)],
+        [t("Start"), esc(fmtD(sv) || "—")],
+        [t("End"), esc(fmtD(ev) || t("No end date")) + esc(span)],
+        [t("Status"), `<span class="p-done">${isDoneText(p) ? "✅ " + esc(t("Done")) : "⏳ " + esc(t("Open"))}</span>`],
+        dv && ["Description", esc(dv)],
+      ].filter(Boolean);
+      meta = `<table class="p-meta">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join("")}</table>`;
+    }
+    const folder = folderOf(current);
+    const sub = [folder ? "📁 " + folder : "", t("Printed: {date}", { date: new Date().toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }) })].filter(Boolean).join("　·　");   // i18n-ok
+    area.innerHTML = `<h1 class="p-title">${esc(baseName(current))}</h1><p class="p-sub">${esc(sub)}</p>${meta}<hr class="p-sep">`
+      + `<div class="md">${renderMarkdown(text, { selfPath: current, noProps: isTask }).replace(/ loading="lazy"/g, "")}</div>`;   // the renderer has already escaped all user content; hidden lazy images would never load, so the attribute is removed
+    // Mermaid is redrawn in light colours; wait for diagrams and images to finish before printing (at most 15 seconds)
+    printLight = true;
+    const n = area.querySelectorAll('pre > code[data-lang="mermaid" i]').length;
+    const mmd = new Promise((ok) => { let left = n; if (!left) ok(); hydrateMermaid(area, () => { if (--left <= 0) ok(); }); });
+    const imgs = [...area.querySelectorAll("img")].map((img) => (img.complete ? null : new Promise((ok) => { img.onload = img.onerror = ok; }))).filter(Boolean);
+    if (n || imgs.length) toast(t("Preparing to print…"));
+    await Promise.race([Promise.all([mmd, ...imgs]), new Promise((ok) => setTimeout(ok, 15000))]);
+    printLight = false;
+    const oldTitle = document.title;
+    document.title = baseName(current);                // default file name for "Save as PDF"
+    document.body.classList.add("printing");
+    window.print();
+    document.title = oldTitle;
+  } finally {
+    printLight = false;
+    document.body.classList.remove("printing");
+    area.replaceChildren();
+    printing = false;
+  }
+}
+
+// ── View mode ──
+function setMode(m) {
+  mode = m;
+  if (m !== "preview") lastNonPreview = m;
+  localStorage.setItem("nt.mode", m);
+  const c = $("#center");
+  c.classList.remove("mode-edit", "mode-split", "mode-preview");
+  c.classList.add("mode-" + m);
+  document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  editor.setLive(m === "edit");                       // "Edit" = live preview; "Split" = source on the left, preview on the right
+  if (m !== "edit") renderPreview();
+}
+document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+
+$("#rightBtn").onclick = () => toggleSide("right");
+if (localStorage.getItem("nt.hideRight")) document.body.classList.add("hide-right");
+sideIcons();
+
+// ── Preview ──
+function renderPreview() {
+  editor.refresh();
+  if (!current || mode === "edit") return;
+  $("#preview").innerHTML = renderMarkdown(editor.value, { selfPath: current, noProps: editor.isTask });   // the renderer has already escaped all user content
+}
+let previewTimer = null;
+const schedulePreview = () => { clearTimeout(previewTimer); previewTimer = setTimeout(() => { renderPreview(); renderRight(); }, 150); };
+
+$("#preview").addEventListener("click", (e) => {
+  const a = e.target.closest("a.wikilink");
+  if (a) { e.preventDefault(); openOrCreate(a.dataset.note, a.dataset.heading); return; }
+  const tag = e.target.closest("a.tag");
+  if (tag) { e.preventDefault(); searchFor("#" + tag.dataset.tag); return; }
+  const box = e.target.closest("input.task-box[data-line]");
+  if (box) { toggleTask(Number(box.dataset.line)); return; }
+  const img = e.target.closest("img.att");
+  if (img) openLightbox(img.src, img.title);
+});
+
+// ── Image viewer ──
+function openLightbox(src, caption) {
+  const lb = $("#lightbox");
+  lb.dataset.path = files.has(caption) ? caption : "";
+  lb.querySelector(".lb-del").hidden = !lb.dataset.path;
+  lb.querySelector("img").src = src;
+  lb.querySelector(".cap").textContent = caption || "";
+  lb.classList.add("show");
+}
+$("#lightbox").onclick = () => $("#lightbox").classList.remove("show");
+$("#lightbox .lb-del").onclick = (e) => { e.stopPropagation(); const p = $("#lightbox").dataset.path; $("#lightbox").classList.remove("show"); if (p) deleteImage(p); };
+
+/** Which notes use this image (![[…]], [[…]] or ![](…) resolving to the same file) */
+function imageUsers(path) {
+  const users = [];
+  for (const n of notes.values()) {
+    const text = n.path === current ? editor.value : n.text || "";
+    const refs = [...text.matchAll(/!?\[\[([^\]\n]+)\]\]/g)].map((m) => splitOnce(m[1], "|")[0].trim())
+      .concat([...text.matchAll(/!\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?/g)].map((m) => m[1].split(/[?#]/)[0]));
+    if (refs.some((r) => isAttach(r) && resolveFile(r, n.path) === path)) users.push(n.path);
+  }
+  return users;
+}
+async function deleteImage(path) {
+  const users = imageUsers(path);
+  const text = (users.length ? t("Still used by {n} note(s): {names}. After deleting, they will show “not found”.", { n: users.length, names: users.map(baseName).join(t(", ")) }) + "\n\n" : "")
+    + t("The image will be moved to the notes/.trash folder; you can recover it from there.");
+  const { action } = await ask({ heading: t("Delete \"{name}\"?", { name: fileName(path) }), text, okText: t("Delete"), danger: true });
+  if (action !== "ok") return;
+  const r = await api("/api/file?path=" + encodeURIComponent(path), { method: "DELETE" }).catch((e) => ({ ok: false, j: { error: e.message } }));
+  if (!r.ok) { toast(t("Couldn't delete: {err}", { err: r.j.error || r.status })); return; }
+  files.delete(path);
+  const lr = await api("/api/notes").catch(() => null);           // the server removes folders that became empty
+  if (lr?.ok) { files = new Set(lr.j.files || []); folders = new Set(lr.j.folders); }
+  renderTree(); if (current) renderPreview();
+  toast(t("Deleted “{name}” (in notes/.trash)", { name: fileName(path) }));
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").classList.remove("show"); }, true);
+
+// ── Paste / drop an image: saved to notes/附件/, and ![[file name]] is inserted ──
+const pad = (n) => String(n).padStart(2, "0");
+function pastedName() {
+  const d = new Date();
+  return `Pasted image ${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+async function uploadImages(list, fromPaste) {
+  const imgs = [...list].filter((f) => f.type.startsWith("image/"));
+  if (!imgs.length || !current) return false;
+  const id = ensureNoteId();
+  const at = editor.selectionStart, end = editor.selectionEnd;
+  setStatus("saving");
+  toast(t("Uploading {n} image(s)…", { n: imgs.length }));
+  const links = [];
+  for (const [i, f] of imgs.entries()) {
+    if (f.size > 20 * 1024 * 1024) { toast(t("“{name}” is too large (max 20 MB)", { name: f.name })); continue; }
+    const name = fromPaste || !f.name || f.name === "image.png" ? pastedName() + (imgs.length > 1 ? ` ${i + 1}` : "") : f.name;
+    try {
+      const r = await fetch(`/api/attachment?name=${encodeURIComponent(name)}${id ? "&id=" + id : ""}`, { method: "POST", headers: { "x-mybookmarks": "1", "content-type": f.type || "application/octet-stream" }, body: f });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { toast(t("Couldn't upload “{name}”: {err}", { name: f.name || name, err: tErr(j) ?? r.status })); continue; }
+      files.add(j.path);
+      // only the file name is written (as in Obsidian); with duplicates, the image in this note's own folder is preferred
+      links.push(`![[${fileName(j.path)}]]`);
+    } catch (err) { toast(t("Upload failed: {err}", { err: err.message })); }
+  }
+  if (links.length) {
+    insertText(links.join("\n"), at, end);
+    renderTree();
+    toast(t("Added {n} image(s) (saved in notes/附件/{dir})", { n: links.length, dir: id ? id + "/" : "" }));
+  } else setStatus(dirty ? "saving" : "saved");
+  return true;
+}
+editor.addEventListener("paste", (e) => {
+  const fl = [...(e.clipboardData?.files || [])];
+  if (!fl.some((f) => f.type.startsWith("image/"))) return;      // plain text is pasted as usual
+  e.preventDefault();
+  uploadImages(fl, true);
+});
+editor.addEventListener("dragover", (e) => {
+  if (![...e.dataTransfer.types].includes("Files")) return;
+  e.preventDefault(); editor.classList.add("dropping");
+});
+editor.addEventListener("dragleave", () => editor.classList.remove("dropping"));
+editor.addEventListener("drop", (e) => {
+  editor.classList.remove("dropping");
+  const fl = [...(e.dataTransfer?.files || [])];
+  if (!fl.length) return;
+  e.preventDefault();
+  // inserted at the editor's current cursor position
+  editor.focus();
+  if (!fl.some((f) => f.type.startsWith("image/"))) { toast(t("Only images can be dropped here")); return; }
+  uploadImages(fl, false);
+});
+
+/** Clicking a checkbox in the preview: change the matching line in the source */
+function toggleTask(ln) {
+  const lines = editor.value.split("\n");
+  const m = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\].*)$/.exec(lines[ln] ?? "");
+  if (!m) return;
+  lines[ln] = m[1] + (m[2] === " " ? "x" : " ") + m[3];
+  editor.value = lines.join("\n");
+  markDirty();
+  renderPreview();
+}
+
+function markDirty() {
+  if (!current) return;
+  dirty = true; editVersion++;
+  touchTab();
+  setStatus("dirty");
+  scheduleSave();
+}
+
+// ── Editor ──
+editor.addEventListener("input", () => { markDirty(); schedulePreview(); updateAutocomplete(); });
+
+/** Insert text (as if typed, so Ctrl+Z works) */
+function insertText(text, start = editor.selectionStart, end = editor.selectionEnd) {
+  editor.insert(text, start, end);
+  editor.focus();
+}
+
+editor.addEventListener("keydown", (e) => {
+  if (ac.open) {
+    if (e.key === "ArrowDown") { e.preventDefault(); ac.sel = (ac.sel + 1) % ac.items.length; renderAc(); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); ac.sel = (ac.sel - 1 + ac.items.length) % ac.items.length; renderAc(); return; }
+    if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); acceptAc(); return; }
+    if (e.key === "Escape") { e.preventDefault(); closeAc(); return; }
+  }
+  if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); insertText("  "); }
+  // Enter inside a list: adds the next "- " / "1. " / "- [ ] " automatically; Enter on an empty item ends the list
+  if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !e.isComposing && editor.selectionStart === editor.selectionEnd) {
+    const v = editor.value, pos = editor.selectionStart, ls = v.lastIndexOf("\n", pos - 1) + 1;
+    const m = /^(\s*(?:>\s*)*)([-*+]|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?/.exec(v.slice(ls, pos));
+    if (!m) return;
+    e.preventDefault();
+    if (v.slice(ls + m[0].length, pos).trim() === "" && v.slice(pos, (v.indexOf("\n", pos) + 1 || v.length + 1) - 1).trim() === "") {
+      insertText("", ls + m[1].length, pos);                // empty item: remove the marker
+      return;
+    }
+    const marker = m[3] ? String(+m[3] + 1) + m[4] : m[2];
+    insertText("\n" + m[1] + marker + m[5] + (m[6] ? "[ ] " : ""));
+  }
+});
+editor.addEventListener("click", updateAutocomplete);
+editor.addEventListener("blur", () => setTimeout(closeAc, 150));
+editor.addEventListener("scroll", () => { if (ac.open) positionAc(); });
+
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveNow(); }
+  else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p" && current) { e.preventDefault(); printCurrent(); }
+  else if (e.key === "Escape" && !$("#graph").hidden) closeGraph();
+});
+
+// ═════════ [[ autocomplete ═════════
+const ac = { open: false, items: [], sel: 0, start: 0 };
+
+function updateAutocomplete() {
+  const pos = editor.selectionStart;
+  if (pos !== editor.selectionEnd) return closeAc();
+  const m = /\[\[([^[\]\n|#]*)$/.exec(editor.value.slice(Math.max(0, pos - 200), pos));
+  if (!m) return closeAc();
+  const q = m[1].toLowerCase().trim();
+  ac.start = pos - m[1].length - 2;
+  const rank = (label) => (label.toLowerCase().startsWith(q) ? 0 : 1);
+  const noteItems = [...notes.keys()].filter((p) => p !== current)
+    .filter((p) => !q || baseName(p).toLowerCase().includes(q) || p.toLowerCase().includes(q))
+    .map((p) => ({ kind: "note", label: baseName(p), sub: folderOf(p), path: p }))
+    .sort((a, b) => rank(a.label) - rank(b.label) || a.label.length - b.label.length);
+  const bmItems = bookmarks.filter((b) => !q || b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q))
+    .map((b) => ({ kind: "bm", label: b.title, sub: hostOf(b.url), bm: b }))
+    .sort((a, b) => rank(a.label) - rank(b.label));
+  const nNotes = Math.min(noteItems.length, Math.max(8, 12 - bmItems.length));
+  ac.items = [...noteItems.slice(0, nNotes), ...bmItems].slice(0, 12);
+  if (!ac.items.length) return closeAc();
+  ac.sel = 0; ac.open = true;
+  renderAc(); positionAc();
+}
+function renderAc() {
+  const box = $("#ac");
+  box.hidden = false;
+  box.replaceChildren(...ac.items.map((it, i) => {
+    const el = h("div", { class: "ac-item" + (i === ac.sel ? " sel" : ""), role: "option" },
+      h("span", { text: it.kind === "note" ? "📝" : "🔖" }), h("span", { text: it.label }), h("span", { class: "sub", text: it.sub }));
+    el.addEventListener("mousedown", (e) => { e.preventDefault(); acceptAc(i); });
+    return el;
+  }));
+  box.children[ac.sel]?.scrollIntoView({ block: "nearest" });
+}
+function closeAc() { ac.open = false; $("#ac").hidden = true; }
+function acceptAc(i = ac.sel) {
+  const it = ac.items[i];
+  if (!it) return;
+  const pos = editor.selectionStart;
+  const end = editor.value.slice(pos, pos + 2) === "]]" ? pos + 2 : pos;
+  const text = it.kind === "note" ? `[[${linkName(it.path)}]]` : `[${it.bm.title.replace(/[[\]]/g, "")}](${mdUrl(it.bm.url)})`;
+  closeAc();
+  insertText(text, ac.start, end);
+  closeAc();
+}
+
+function positionAc() {
+  const c = editor.coords(editor.selectionStart);
+  if (!c) return;
+  const x = c.left, y = c.bottom;
+  const box = $("#ac");
+  const w = box.offsetWidth || 260, hgt = box.offsetHeight || 200;
+  box.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + "px";
+  box.style.top = (y + hgt > innerHeight - 8 ? Math.max(8, y - hgt - 28) : y + 4) + "px";
+}
+
+// ═════════ Right column ═════════
+function backlinksOf(path) {
+  const out = [];
+  for (const [p, a] of idx) {
+    if (p === path || !a.links.some((l) => resolveLink(l) === path)) continue;
+    const text = notes.get(p)?.text ?? "";
+    const line = text.split(/\r?\n/).find((l) => [...l.matchAll(/!?\[\[([^\]\n]+)\]\]/g)].some((m) => resolveLink(splitOnce(splitOnce(m[1], "|")[0], "#")[0]) === path)) || "";
+    out.push({ path: p, snip: line.trim().slice(0, 140) });
+  }
+  return out.sort((a, b) => baseName(a.path).localeCompare(baseName(b.path), "zh-Hant"));
+}
+
+function renderRight() {
+  const box = $("#rightBody");
+  if (!current) {
+    const tagCount = new Map();
+    for (const a of idx.values()) for (const tg of a.tags) tagCount.set(tg, (tagCount.get(tg) || 0) + 1);
+    box.replaceChildren(h("h4", { text: t("#️⃣ All tags") }), tagsBlock([...tagCount.keys()].sort((a, b) => tagCount.get(b) - tagCount.get(a))), cheatSheet());
+    return;
+  }
+  const live = analyse(editor.value);
+  idx.set(current, live);
+  const none = (msg) => h("div", { class: "none", text: msg });
+
+  const back = backlinksOf(current);
+  const backEls = back.map((b) => h("button", { class: "item", type: "button", title: b.path, onclick: () => openNote(b.path) },
+    "📄 " + baseName(b.path), b.snip ? h("span", { class: "snip", text: b.snip }) : null));
+
+  const seen = new Set(), outEls = [];
+  for (const l of live.links) {
+    const k = l.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const p = resolveLink(l);
+    outEls.push(h("button", { class: "item" + (p ? "" : " unresolved"), type: "button", title: p ? p : t("Note doesn't exist yet — click to create"), onclick: () => openOrCreate(l) },
+      (p ? "📄 " : "➕ ") + (p ? baseName(p) : l)));
+  }
+
+  const bmSeen = new Set(), bmEls = [];
+  const fmUrl = fmGet(editor.value, "url");
+  for (const u of [fmUrl, ...live.urls].filter(Boolean)) {
+    const bm = bmByKey.get(urlKeySafe(u));
+    if (!bm || bmSeen.has(bm.id)) continue;
+    bmSeen.add(bm.id);
+    bmEls.push(h("a", { class: "item", href: bm.url, target: "_blank", rel: "noopener noreferrer", title: bm.url },
+      dataIcon(bm.icon) ? h("img", { src: dataIcon(bm.icon), alt: "" }) : "🔖 ", bm.title));
+  }
+
+  box.replaceChildren(
+    h("h4", { text: t("🔙 Backlinks ({n})", { n: back.length }) }), ...(backEls.length ? backEls : [none(t("No notes link here yet"))]),
+    h("h4", { text: t("➡️ Outgoing links ({n})", { n: outEls.length }) }), ...(outEls.length ? outEls : [none(t("Type [[ to link to other notes"))]),
+    h("h4", { text: t("🔖 Related bookmarks ({n})", { n: bmEls.length }) }), ...(bmEls.length ? bmEls : [none(t("URLs in the note that match a bookmark show up here"))]),
+    h("h4", { text: t("#️⃣ Tags") }), live.tags.length ? tagsBlock(live.tags) : none(t("No tags yet")),
+    cheatSheet(),
+  );
+}
+
+// ── Syntax cheat sheet: click to insert into the editor ──
+// kind: line = added at the start of the line; wrap = wraps the selection; block = its own paragraph
+const CHEATS = [
+  [t("- [ ] To-do"), t("To-do (checkbox)"), "line", "- [ ] "],
+  [t("- [x] Done"), t("Completed to-do"), "line", "- [x] "],
+  [t("# Heading"), t("Heading (# to ######)"), "line", "# "],
+  [t("- Item"), t("List (indent 2 spaces = next level)"), "line", "- "],
+  [t("1. Item"), t("Numbered list"), "line", "1. "],
+  [t("> Quote"), t("Quote"), "line", "> "],
+  [t("> [!note] Title"), t("Callout: note / tip / warning / danger"), "block", t("> [!note] Title\n> Content")],
+  [t("**Bold**"), t("Bold"), "wrap", "**", t("Bold")],
+  [t("***Bold italic***"), t("Bold + italic"), "wrap", "***", t("Bold italic")],
+  [t("*Italic*"), t("Italic"), "wrap", "*", t("Italic")],
+  [t("~~Strikethrough~~"), t("Strikethrough"), "wrap", "~~", t("Strikethrough")],
+  [t("==Highlight=="), t("Highlighter"), "wrap", "==", t("Highlight")],
+  ["`code`", t("Inline code"), "wrap", "`", "code"],
+  ["```", t("Code block"), "block", "```\n\n```"],
+  [t("![[image.png]]"), t("Image: paste with Ctrl+V or drag into the editor"), "insert", "![["],
+  [t("![[image.png|300]]"), t("Image with width (300x200 = width x height)"), "insert", t("![[image.png|300]]")],
+  [t("![[file.pdf]]"), t("Document (PDF / Excel / Word / PPT): click to open in a desktop app; put the file in notes/附件"), "insert", "![["],
+  [t("[[Note]]"), t("Link to another note (shows a menu)"), "insert", "[["],
+  [t("[[Note|Display text]]"), t("Link with a different display name"), "insert", t("[[Note|Display text]]")],
+  [t("[[Note#Heading]]"), t("Jump to a heading in another note"), "insert", t("[[Note#Heading]]")],
+  [t("![[Note]]"), t("Embed another note"), "insert", "![["],
+  [t("[text](url)"), t("External link"), "link"],
+  [t("#tag"), t("Tag (no spaces)"), "insert", "#"],
+  ["---", t("Divider"), "block", "---"],
+  [t("| Col | Col |"), t("Table (|:--| left, |:-:| center, |--:| right)"), "block", t("| Col 1 | Col 2 |\n|---|---|\n| Text | Text |")],
+  [t("Ctrl + click"), t("Ctrl + click on a link = open (when the cursor is on that line)"), "none"],
+];
+// Mermaid diagram examples (in a section separate from the ordinary syntax)
+const MERMAID_CHEATS = [
+  ["flowchart", t("Flowchart"), "block", t("```mermaid\nflowchart LR\n  A[Start] --> B{Check}\n  B -->|OK| C[Done]\n  B -->|Fail| D[Retry]\n```")],
+  ["sequenceDiagram", t("Sequence diagram: API calls"), "block", t("```mermaid\nsequenceDiagram\n  App->>Server: Create payment\n  Server->>PayMe: create payment\n  PayMe-->>Server: callback\n  Server-->>App: Done\n```")],
+  ["stateDiagram-v2", t("State diagram: order status"), "block", t("```mermaid\nstateDiagram-v2\n  [*] --> Pending\n  Pending --> Paid: payment OK\n  Pending --> Cancelled: timeout\n  Paid --> [*]\n```")],
+  ["erDiagram", t("ER diagram: table relations"), "block", t("```mermaid\nerDiagram\n  ORDER ||--o{ ORDER_ITEM : contains\n  CUSTOMER ||--o{ ORDER : places\n```")],
+  ["classDiagram", t("Class diagram"), "block", t("```mermaid\nclassDiagram\n  class Order {\n    +id\n    +pay()\n  }\n  Order --> Payment\n```")],
+  ["gantt", t("Gantt chart: schedule"), "block", t("```mermaid\ngantt\n  dateFormat YYYY-MM-DD\n  section Build\n  Design :a1, 2026-12-01, 5d\n  Code :after a1, 7d\n  section Release\n  UAT :2026-12-15, 3d\n```")],
+  ["pie", t("Pie chart"), "block", t("```mermaid\npie title Payment methods\n  \"PayMe\" : 40\n  \"FPS\" : 35\n  \"Card\" : 25\n```")],
+  ["mindmap", t("Mind map"), "block", t("```mermaid\nmindmap\n  root((Project))\n    App\n    CMS\n    POS\n```")],
+  ["timeline", t("Timeline"), "block", t("```mermaid\ntimeline\n  2025 : Version 1\n  2026 : Version 2\n```")],
+  ["\"…\"", t("Error? Put labels with symbols or non-English text in quotes"), "none"],
+];
+/** The two collapsible sections on the right: "Syntax cheat sheet" and "Mermaid diagrams" */
+function cheatSheet() {
+  const section = (title, key, rows, defOpen, hint) => {
+    const d = h("details", { class: "cheat" });
+    d.open = (localStorage.getItem(key) ?? (defOpen ? "1" : "0")) === "1";
+    d.addEventListener("toggle", () => localStorage.setItem(key, d.open ? "1" : "0"));
+    d.append(h("summary", { text: title }),
+      h("div", { class: "hint", text: current ? hint : t("Open a note, then click to insert") }),
+      ...rows.map(([code, desc, ...how]) => h("button", { class: "cheat-row", type: "button", disabled: current ? null : "", title: desc, onclick: () => applyCheat(how) },
+        h("code", { text: code }), h("span", { text: desc }))));
+    return d;
+  };
+  const frag = document.createDocumentFragment();
+  frag.append(
+    section(t("📖 Syntax cheat sheet"), "nt.cheat", CHEATS, true, t("Click to insert at the cursor (wraps the selection if any)")),
+    section(t("📊 Mermaid diagrams"), "nt.cheatMermaid", MERMAID_CHEATS, false, t("Click to insert a sample. It turns into a diagram when the cursor leaves; click the diagram to edit the text.")));
+  return frag;
+}
+function applyCheat([kind, a, b]) {
+  if (!current || kind === "none") return;          // none = explanation only, nothing is inserted
+  if (mode === "preview") setMode(lastNonPreview || "split");
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd, sel = v.slice(s, e);
+  const lineStart = v.lastIndexOf("\n", s - 1) + 1;
+  if (kind === "line") {
+    // with several lines selected, add to each line; otherwise add at the start of the current line
+    const end = sel.includes("\n") ? e : s;
+    const lines = v.slice(lineStart, end).split("\n");
+    const block = v.slice(lineStart, Math.max(end, v.indexOf("\n", end) === -1 ? v.length : v.indexOf("\n", end)));
+    const out = block.split("\n").map((l) => (l.startsWith(a) ? l : a + l)).join("\n");
+    insertText(out, lineStart, lineStart + block.length);
+    if (lines.length === 1) { const p = lineStart + out.length; editor.setSelectionRange(p, p); }
+  } else if (kind === "wrap") {
+    const text = sel || b;
+    insertText(a + text + a, s, e);
+    editor.setSelectionRange(s + a.length, s + a.length + text.length);
+  } else if (kind === "link") {
+    const text = sel || t("text");
+    insertText(`[${text}](https://)`, s, e);
+    const p = s + text.length + 3;
+    editor.setSelectionRange(p, p + 8);
+  } else if (kind === "block") {
+    const before = s > 0 && v[s - 1] !== "\n" ? "\n\n" : s > 1 && v[s - 2] !== "\n" ? "\n" : "";
+    insertText(before + a + "\n", s, e);
+    if (a.startsWith("```")) { const p = s + before.length + 4; editor.setSelectionRange(p, p); }
+  } else {
+    insertText(a, s, e);
+  }
+  editor.focus();
+}
+function tagsBlock(tags) {
+  return h("div", { class: "tags" }, ...tags.map((t) => h("button", { type: "button", text: "#" + t, onclick: () => searchFor("#" + t) })));
+}
+
+// ── Welcome screen ──
+function renderWelcome() {
+  const recent = [...notes.values()].sort((a, b) => b.mtime - a.mtime).slice(0, 10);
+  const when = (ms) => new Date(ms).toLocaleString(locale, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  $("#welcome").replaceChildren(
+    h("h2", { text: t("📝 Notes") }),
+    h("p", { class: "muted", text: t("{n} notes in total. All are Markdown files in the notes folder — you can open them in Obsidian too.", { n: notes.size }) }),
+    h("p", {}, h("button", { type: "button", class: "primary", onclick: newNote, text: t("＋ New note") }), " ",
+      h("button", { type: "button", onclick: openDaily, text: t("📅 Today's note") }), " ",
+      h("button", { type: "button", onclick: openGraph, text: t("🕸 Graph") })),
+    recent.length ? h("h3", { text: t("Recently edited") }) : null,
+    h("div", { class: "recent" }, ...recent.map((n) => h("button", { type: "button", title: n.path, onclick: () => openNote(n.path) },
+      h("span", { text: "📄 " + baseName(n.path) + (folderOf(n.path) ? t(" ({folder})", { folder: folderOf(n.path) }) : "") }), h("span", { class: "when", text: when(n.mtime) })))),
+    h("h3", { text: t("Tips") }),
+    h("ul", { class: "muted" },
+      h("li", { text: t("Type [[ to open a menu for linking notes or inserting bookmarks") }),
+      h("li", { text: t("Ctrl+S saves immediately; auto-saves 0.8 s after you stop typing; formatting shows when the cursor leaves the line") }),
+      h("li", { text: t("Search #tags in the search box on the left (type #)") }),
+      h("li", { text: t("Drag notes onto folders on the left to move them; changing the title renames the file, and links in other notes update too") })),
+  );
+}
+
+// ═════════ Link graph ═════════
+const graph = { nodes: [], edges: [], byId: new Map(), adj: new Map(), scale: 1, tx: 0, ty: 0, alpha: 1, hover: null, raf: 0, pos: new Map(), ptr: null };
+const canvas = $("#graphCanvas"), gctx = canvas.getContext("2d");
+
+function buildGraph() {
+  const nodes = new Map(), edgeSet = new Set(), edges = [];
+  const add = (id, label, resolved) => {
+    if (!nodes.has(id)) {
+      const old = graph.pos.get(id);
+      nodes.set(id, { id, label, resolved, x: old?.x ?? (Math.random() - 0.5) * 400, y: old?.y ?? (Math.random() - 0.5) * 400, vx: 0, vy: 0, deg: 0, fixed: false });
+    }
+    return nodes.get(id);
+  };
+  for (const p of notes.keys()) add(p, baseName(p), true);
+  for (const [p, a] of idx) for (const l of a.links) {
+    const t = resolveLink(l);
+    const id = t || "?" + l.toLowerCase();
+    if (!t) add(id, l, false);
+    if (id === p) continue;
+    const key = [p, id].sort().join("\u0000");
+    if (edgeSet.has(key)) continue;
+    edgeSet.add(key); edges.push([p, id]);
+  }
+  let keep = null;
+  if ($("#graphLocal").checked && current) {
+    const adj = new Map();
+    for (const [a, b] of edges) { (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); }
+    keep = new Set([current]);
+    let frontier = [current];
+    for (let d = 0; d < 2; d++) { const next = []; for (const x of frontier) for (const y of adj.get(x) || []) if (!keep.has(y)) { keep.add(y); next.push(y); } frontier = next; }
+  }
+  graph.nodes = [...nodes.values()].filter((n) => !keep || keep.has(n.id));
+  graph.byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  graph.edges = edges.filter(([a, b]) => graph.byId.has(a) && graph.byId.has(b)).map(([a, b]) => [graph.byId.get(a), graph.byId.get(b)]);
+  graph.adj = new Map(graph.nodes.map((n) => [n.id, new Set()]));
+  for (const [a, b] of graph.edges) { a.deg++; b.deg++; graph.adj.get(a.id).add(b.id); graph.adj.get(b.id).add(a.id); }
+  graph.alpha = 1;
+}
+const radius = (n) => (n.resolved ? 4 + Math.sqrt(n.deg) * 2.5 : 3);
+
+function openGraph() {
+  $("#graph").hidden = false;
+  buildGraph();
+  resizeGraph();
+  graph.scale = 1; graph.tx = canvas.clientWidth / 2; graph.ty = canvas.clientHeight / 2;
+  cancelAnimationFrame(graph.raf);
+  loop();
+}
+function closeGraph() {
+  $("#graph").hidden = true;
+  cancelAnimationFrame(graph.raf);
+  for (const n of graph.nodes) graph.pos.set(n.id, { x: n.x, y: n.y });
+}
+function resizeGraph() {
+  const dpr = devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr;
+}
+addEventListener("resize", () => { if (!$("#graph").hidden) resizeGraph(); });
+
+function tick() {
+  const N = graph.nodes, a = graph.alpha;
+  for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+    const p = N[i], q = N[j];
+    const dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy + 0.01;
+    if (d2 > 160000) continue;
+    const d = Math.sqrt(d2), f = (900 / d2) * a;
+    p.vx -= (dx / d) * f; p.vy -= (dy / d) * f; q.vx += (dx / d) * f; q.vy += (dy / d) * f;
+  }
+  for (const [p, q] of graph.edges) {
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+    const f = (d - 70) * 0.02 * a;
+    p.vx += (dx / d) * f; p.vy += (dy / d) * f; q.vx -= (dx / d) * f; q.vy -= (dy / d) * f;
+  }
+  for (const n of N) {
+    n.vx -= n.x * 0.004 * a; n.vy -= n.y * 0.004 * a;
+    if (n.fixed) { n.vx = n.vy = 0; continue; }
+    n.vx *= 0.82; n.vy *= 0.82;
+    n.x += n.vx; n.y += n.vy;
+  }
+  graph.alpha *= 0.99;
+}
+
+function drawGraph() {
+  const dpr = devicePixelRatio || 1, cs = getComputedStyle(document.documentElement);
+  const col = (v) => cs.getPropertyValue(v).trim();
+  const fg = col("--fg"), muted = col("--muted"), accent = col("--accent"), border = col("--border");
+  gctx.setTransform(1, 0, 0, 1, 0, 0);
+  gctx.clearRect(0, 0, canvas.width, canvas.height);
+  gctx.setTransform(dpr * graph.scale, 0, 0, dpr * graph.scale, dpr * graph.tx, dpr * graph.ty);
+  const hv = graph.hover, near = hv ? graph.adj.get(hv.id) : null;
+  const lit = (n) => !hv || n === hv || near.has(n.id);
+  gctx.lineWidth = 1.5 / graph.scale;
+  for (const [p, q] of graph.edges) {
+    const on = hv && (p === hv || q === hv);
+    gctx.strokeStyle = on ? accent : muted;
+    gctx.globalAlpha = hv && !on ? 0.15 : 0.55;
+    gctx.beginPath(); gctx.moveTo(p.x, p.y); gctx.lineTo(q.x, q.y); gctx.stroke();
+  }
+  for (const n of graph.nodes) {
+    gctx.globalAlpha = lit(n) ? 1 : 0.2;
+    gctx.fillStyle = n.id === current || n === hv ? accent : n.resolved ? fg : muted;
+    gctx.beginPath(); gctx.arc(n.x, n.y, radius(n), 0, Math.PI * 2); gctx.fill();
+  }
+  gctx.font = `${12 / graph.scale}px system-ui, "Noto Sans HK", sans-serif`;
+  gctx.textAlign = "center"; gctx.textBaseline = "top";
+  for (const n of graph.nodes) {
+    const show = n === hv || (hv ? near.has(n.id) : graph.scale > 0.75 || n.id === current);
+    if (!show) continue;
+    gctx.globalAlpha = lit(n) ? 1 : 0.3;
+    gctx.fillStyle = n.resolved ? fg : muted;
+    gctx.fillText(n.label, n.x, n.y + radius(n) + 3 / graph.scale);
+  }
+  gctx.globalAlpha = 1;
+}
+function loop() {
+  if (graph.alpha > 0.02 || graph.ptr?.node) tick();
+  drawGraph();
+  graph.raf = requestAnimationFrame(loop);
+}
+
+const toWorld = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left - graph.tx) / graph.scale, y: (e.clientY - r.top - graph.ty) / graph.scale }; };
+function hitNode(e) {
+  const w = toWorld(e);
+  let best = null, bd = Infinity;
+  for (const n of graph.nodes) {
+    const d = Math.hypot(n.x - w.x, n.y - w.y);
+    if (d < radius(n) + 5 / graph.scale && d < bd) { best = n; bd = d; }
+  }
+  return best;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  const node = hitNode(e);
+  graph.ptr = { node, sx: e.clientX, sy: e.clientY, tx: graph.tx, ty: graph.ty, moved: false };
+  if (node) { node.fixed = true; graph.alpha = Math.max(graph.alpha, 0.3); }
+});
+canvas.addEventListener("pointermove", (e) => {
+  const p = graph.ptr;
+  if (!p) { graph.hover = hitNode(e); canvas.style.cursor = graph.hover ? "pointer" : "grab"; return; }
+  if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 4) p.moved = true;
+  if (p.node) { const w = toWorld(e); p.node.x = w.x; p.node.y = w.y; graph.alpha = Math.max(graph.alpha, 0.3); }
+  else { graph.tx = p.tx + e.clientX - p.sx; graph.ty = p.ty + e.clientY - p.sy; canvas.style.cursor = "grabbing"; }
+});
+canvas.addEventListener("pointerup", () => {
+  const p = graph.ptr;
+  graph.ptr = null;
+  if (!p) return;
+  if (p.node) p.node.fixed = false;
+  if (p.node && !p.moved) {
+    const n = p.node;
+    closeGraph();
+    if (n.resolved) openNote(n.id); else openOrCreate(n.label);
+  }
+});
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = Math.exp(-e.deltaY * 0.0015);
+  const s = Math.min(4, Math.max(0.15, graph.scale * k)), f = s / graph.scale;
+  graph.tx = mx - (mx - graph.tx) * f; graph.ty = my - (my - graph.ty) * f; graph.scale = s;
+}, { passive: false });
+$("#graphBtn").onclick = openGraph;
+$("#trashBtn").onclick = openTrash;
+$("#trashDialog .x").onclick = () => $("#trashDialog").close();
+$("#trashDialog").addEventListener("click", (e) => { if (e.target === $("#trashDialog")) $("#trashDialog").close(); });   // click the background to close
+
+// ═════════ Trash ═════════
+const trashFileUrl = (id) => "/api/trash/file?id=" + encodeURIComponent(id);
+async function openTrash() {
+  const dlg = $("#trashDialog");
+  if (!dlg.open) dlg.showModal();
+  const list = $("#trashList");
+  list.replaceChildren(h("p", { class: "muted", text: t("Loading…") }));
+  const r = await api("/api/trash").catch((e) => ({ ok: false, j: { error: e.message } }));
+  if (!r.ok) { list.replaceChildren(h("p", { text: t("Couldn't load trash: {err}", { err: r.j.error || r.status }) })); return; }
+  const items = r.j.items;
+  if (!items.length) { list.replaceChildren(h("p", { class: "muted", text: t("Trash is empty.") })); return; }
+  const when = (ms) => new Date(ms).toLocaleString(locale, { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const kb = (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(0) + " KB" : (n / 1048576).toFixed(1) + " MB");
+  list.replaceChildren(...items.map((it) => {
+    const isImg = it.kind === "image";
+    const nm = isImg ? fileName(it.orig) : baseName(it.orig);
+    // image in 附件/<id>/: also say which note it belongs to
+    const m = /^附件\/([^/]+)\//.exec(it.orig), owner = m && attachOwner.get(m[1].toLowerCase());   // i18n-ok
+    const where = owner ? t("Image of “{name}”", { name: baseName(owner) }) : (folderOf(it.orig) || t("Top level"));
+    const row = h("div", { class: "titem" });
+    const peekBtn = h("button", { type: "button", text: t("View") });
+    const ico = h("div", { class: "ico" }, isImg ? h("img", { src: trashFileUrl(it.id), alt: "", loading: "lazy" }) : "📄");
+    let peek = null;
+    const togglePeek = async () => {
+      if (peek) { peek.remove(); peek = null; peekBtn.textContent = t("View"); return; }
+      peek = h("div", { class: "peek" });
+      if (isImg) peek.append(h("img", { src: trashFileUrl(it.id), alt: nm }));
+      else { peek.textContent = t("Loading…"); api(trashFileUrl(it.id)).then((x) => { if (peek) peek.textContent = x.ok ? x.j.text || t("(empty)") : t("Can't preview"); }); }
+      row.append(peek); peekBtn.textContent = t("Hide");
+    };
+    peekBtn.onclick = togglePeek;
+    if (isImg) ico.onclick = togglePeek;
+    row.append(ico,
+      h("div", {}, h("div", { class: "name", text: (isImg ? "🖼️ " : "📄 ") + nm }),
+        h("div", { class: "meta", text: t("From: {where}  ·  Deleted {when}  ·  {size}", { where, when: when(it.deletedAt), size: kb(it.size) }) })),
+      h("div", { class: "btns" }, peekBtn, h("button", { type: "button", class: "primary", text: t("Restore"), onclick: (e) => restoreTrash(it, e.currentTarget) })));
+    return row;
+  }));
+}
+async function restoreTrash(it, btn) {
+  btn.disabled = true;
+  const r = await api("/api/trash/restore", { method: "POST", body: { id: it.id } }).catch((e) => ({ ok: false, j: { error: e.message } }));
+  if (!r.ok) { btn.disabled = false; toast(t("Couldn't restore: {err}", { err: r.j.error || r.status })); return; }
+  while (polling) await new Promise((r) => setTimeout(r, 100));
+  await poll();                                        // fetch the new notes, images and folders
+  const lr = await api("/api/notes").catch(() => null);
+  if (lr?.ok) { files = new Set(lr.j.files || []); folders = new Set(lr.j.folders); }
+  renderTree(); if (current) renderPreview();
+  toast(r.j.renamed ? t("Restored to “{path}” (renamed because a file with the same name already existed)", { path: r.j.path }) : t("Restored to “{path}”", { path: r.j.path }));
+  openTrash();
+}
+$("#graphClose").onclick = closeGraph;
+$("#graphLocal").onchange = () => { for (const n of graph.nodes) graph.pos.set(n.id, { x: n.x, y: n.y }); buildGraph(); };
+
+// ═════════ Sync: check whether files were changed outside (e.g. in Obsidian) ═════════
+let polling = false;
+const warned = new Set();
+async function poll() {
+  if (polling) return;
+  polling = true;
+  try {
+    const r = await api("/api/notes");
+    if (!r.ok) return;
+    const server = new Map(r.j.notes.map((n) => [n.path, n]));
+    let changed = false;
+    for (const [p, s] of server) {
+      const n = notes.get(p);
+      if (n && n.rev === s.rev) continue;
+      if (p === current && dirty) {
+        if (!warned.has(p + s.rev)) { warned.add(p + s.rev); toast(t("This note was changed elsewhere. You have unsaved changes — saving will load the file version instead (your changes will be lost). Copy them somewhere first.")); }
+        continue;
+      }
+      const g = await api("/api/note?path=" + encodeURIComponent(p));
+      if (!g.ok) continue;
+      if (p === current && dirty) continue;                       // the user started typing while it was fetching
+      notes.set(p, { path: p, text: g.j.text, rev: g.j.rev, mtime: s.mtime });
+      changed = true;
+      if (p === current && editor.value !== g.j.text) {
+        const sel = editor.selectionStart;
+        editor.value = g.j.text;
+        editor.setSelectionRange(Math.min(sel, editor.value.length), Math.min(sel, editor.value.length));
+        renderPreview();
+      }
+    }
+    for (const p of [...notes.keys()]) {
+      if (server.has(p) || (p === current && dirty)) continue;
+      notes.delete(p); changed = true;
+      if (p === current) { current = null; history.replaceState({}, "", location.pathname); showNoteUI(false); toast(t("The current note was deleted or moved elsewhere")); }
+    }
+    const fl = new Set(r.j.files || []);
+    if ([...fl].sort().join("\n") !== [...files].sort().join("\n")) { files = fl; changed = true; if (current) renderPreview(); }
+    const fs = new Set(r.j.folders);
+    if ([...fs].sort().join("\n") !== [...folders].sort().join("\n")) { folders = fs; changed = true; }
+    if (changed) { reindex(); renderTree(); renderResults(); renderRight(); if (!current) renderWelcome(); }
+  } catch { /* service temporarily unreachable: try again next time */ } finally { polling = false; }
+}
+setInterval(poll, 30000);
+addEventListener("focus", poll);
+
+// ═════════ Opened from the Bookmarks page: /notes?bookmark=<url>&title=<title> ═════════
+async function openBookmarkNote(rawUrl, title) {
+  const url = safeUrl(rawUrl);
+  if (!url) { history.replaceState({}, "", location.pathname); showNoteUI(false); return; }
+  const key = urlKeySafe(url);
+  const found = [...notes.values()].find((n) => { const u = fmGet(n.text, "url"); return u && urlKeySafe(safeUrl(u) || "") === key; });
+  if (found) {
+    history.replaceState({ path: found.path }, "", "?path=" + encodeURIComponent(found.path));
+    return openNote(found.path, { push: false });
+  }
+  const bm = bmByKey.get(key);
+  const t = String(title || bm?.title || hostOf(url)).replace(/[\r\n]+/g, " ").trim();
+  const base = sanitizeName(t) || "書籤";   // i18n-ok (file name)
+  let path = `書籤筆記/${base}.md`, k = 2;   // i18n-ok (folder)
+  while (findCaseless(path)) path = `書籤筆記/${base} (${k++}).md`;   // i18n-ok
+  const text = `---\nurl: ${url}\n---\n# ${t}\n\n[${t.replace(/[[\]]/g, "")}](${mdUrl(url)})\n\n`;
+  history.replaceState({}, "", location.pathname);
+  const p = await createNote(path, text, { push: false });
+  if (p) history.replaceState({ path: p }, "", "?path=" + encodeURIComponent(p));
+}
+
+addEventListener("popstate", async () => {
+  const p = new URLSearchParams(location.search).get("path");
+  if (p && notes.has(p)) return openNote(p, { push: false });
+  if (dirty) await saveNow();
+  current = null;
+  showNoteUI(false); renderTree(); renderRight();
+});
+
+// ═════════ Start ═════════
+try {
+  const [nr, br] = await Promise.all([api("/api/notes?content=1"), api("/api/data").catch(() => ({ ok: false }))]);
+  if (!nr.ok) throw new Error(nr.j.error || t("Local service responded {status}", { status: nr.status }));
+  for (const n of nr.j.notes) notes.set(n.path, { path: n.path, rev: n.rev, mtime: n.mtime, text: n.text ?? "" });
+  folders = new Set(nr.j.folders);
+  files = new Set(nr.j.files || []);
+  await loadNoteOrder();
+  if (br.ok) {
+    bookmarks = (br.j.data?.items || []).filter((b) => safeUrl(b.url));
+    bmByKey = new Map(bookmarks.map((b) => [urlKeySafe(b.url), b]));
+  }
+} catch (e) {
+  document.querySelector(".app").replaceChildren(h("div", { class: "notice", style: "grid-column:1/-1" },
+    h("div", { text: t("Couldn't load notes: {err}. Make sure the local server is running (start-bookmarks.cmd), then reload.", { err: e.message }) })));
+  throw e;
+}
+reindex();
+setMode(mode);
+setStatus("saved");
+renderTree();
+
+const params = new URLSearchParams(location.search);
+initPalette({ openNote: (p) => (notes.has(p) ? openNote(p) : (location.href = "/notes?path=" + encodeURIComponent(p))) });
+if (params.get("daily")) { history.replaceState({}, "", location.pathname); await openDaily(); }
+else if (params.get("bookmark")) await openBookmarkNote(params.get("bookmark"), params.get("title"));
+else if (params.get("path") && notes.has(params.get("path"))) {
+  history.replaceState({ path: params.get("path") }, "", location.search);
+  await openNote(params.get("path"), { push: false });
+} else {
+  if (params.get("path")) history.replaceState({}, "", location.pathname);
+  showNoteUI(false);
+  renderRight();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+Cockpit — Installation guide (second computer)
+(Formerly MyBookmarks; some file names still use bookmark, e.g. bookmark-server.mjs)
+中文版：安裝說明.txt
+=====================================
+
+1. Install Node.js
+   Download the LTS version from https://nodejs.org and install it with the default options.
+
+2. Unzip the package
+   Put the whole folder in a permanent place, e.g. "Documents\TIA-Cockpit".
+   Don't move the folder afterwards (if you do, repeat step 3).
+
+3. Start automatically at sign-in
+   Double-click "install-autostart.cmd".
+   It will:
+   - add a shortcut to the Windows "Startup" folder, so the service starts in the
+     background every time you sign in (no window, no browser)
+   - start the service once right away and show the address
+
+4. Bookmark these pages in your browser
+   Home:     http://127.0.0.1:8790/home  (start-bookmarks.cmd opens this page)
+   Bookmarks: http://127.0.0.1:8790/
+   Notes:    http://127.0.0.1:8790/notes
+   Timeline: http://127.0.0.1:8790/timeline
+
+Other
+-----
+- The service stops by itself when you shut down the computer.
+- Stop the service manually: double-click stop-bookmarks.cmd
+- Start the service manually (also opens the browser): double-click start-bookmarks.cmd
+- Stop starting at sign-in: double-click uninstall-autostart.cmd (your data is not deleted)
+- Error log: logs\server-error.log
+
+Your data
+---------
+- Bookmarks: bookmarks.json
+- Notes and attachments: notes folder
+- Page settings (group order, note order, tag colours): settings.json
+- Automatic backups: backups folder (created by the service)
+
+Note: data is NOT synced between computers. After changing data on one computer,
+      export again to bring it to the other one.
+Note: notes contain sensitive information (passwords, webhooks, etc.).
+      Don't put the data package anywhere public.
+
+Updating the program (getting a new version from GitHub)
+--------------------------------------------------------
+GitHub: https://github.com/TIAWorkshop/Cockpit
+GitHub only has the program, not your data (notes, bookmarks.json, settings.json,
+backups, exports and logs are not there). Updating only replaces program files and
+never overwrites this computer's data — but it also does not sync data between computers.
+
+Option A: Download ZIP (simplest, manual every time)
+  1. On the GitHub page click "Code" → "Download ZIP"
+  2. Unzip it and copy all files over this folder (choose "Replace")
+  3. Restart the service: double-click stop-bookmarks.cmd, then start-bookmarks.cmd
+
+Option B: Use git (more convenient in the long run)
+  Install Git first (https://git-scm.com), version 2.45 or later recommended:
+  this repository uses the SHA-256 format, which older Git versions may not support.
+
+  First time (open Git Bash or PowerShell in this folder and run line by line):
+    git init --object-format=sha256 -b main
+    git remote add origin https://github.com/TIAWorkshop/Cockpit.git
+    git fetch origin
+    git checkout -f -B main origin/main
+  (-f only overwrites program files; data files are not in the repository and are
+   not touched. You may need to sign in to GitHub the first time.)
+
+  Every update after that:
+    git pull
+  Then restart the service: double-click stop-bookmarks.cmd, then start-bookmarks.cmd
+
+Important: always restart the service after updating.
+  If the service is not restarted, the new pages may not load new features, or may
+  even show errors; restarting fixes it.
+  If an old data format needs upgrading, bookmarks.json is backed up to the backups
+  folder automatically the first time you open the page.

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'">
+<title>Home · Cockpit</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#fff; --side:#2f3542; --side-fg:#f1f2f6; --side-hover:#57606f;
+  --accent:#3b82f6; --accent-soft:#3b82f61f; --fg:#1f2328; --muted:#6b7280; --border:#e5e7eb; --danger:#dc2626; --warn:#d97706; --ok:#16a34a;
+  font-family:system-ui,"Segoe UI","Noto Sans HK",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#16181d; --panel:#22252c; --side:#101216; --side-hover:#2c313a; --fg:#e6e8eb; --muted:#9aa1ab; --border:#333842}
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--fg); min-height:100dvh}
+button,input{font:inherit; color:inherit}
+button{padding:6px 12px; border:1px solid var(--border); background:var(--panel); border-radius:6px; cursor:pointer}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+[hidden]{display:none !important}
+.topnav{height:40px; display:flex; align-items:center; gap:4px; padding:0 12px; background:var(--side); color:var(--side-fg); border-bottom:1px solid #0003; position:sticky; top:0; z-index:5}
+.topnav a{color:inherit; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:.9em; opacity:.8}
+.topnav a:hover{background:var(--side-hover); opacity:1}
+.topnav a[aria-current="page"]{background:var(--accent); color:#fff; opacity:1}
+.topnav .lang-picker{margin-left:auto; background:transparent; color:inherit; border:1px solid #ffffff40; border-radius:6px; padding:3px 6px; font-size:.85em}
+.topnav .lang-picker option{color:#000}
+
+main{max-width:1200px; margin:0 auto; padding:22px 20px 40px}
+.head{display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px}
+.head h1{margin:0; font-size:1.6em}
+.head .date{color:var(--muted); margin-bottom:3px}
+.head .acts{margin-left:auto; display:flex; gap:8px}
+.head .acts button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+
+.tagbar{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 18px; padding:10px 12px; background:var(--panel); border:1px solid var(--border); border-radius:10px}
+.tagbar .lbl{font-size:.85em; color:var(--muted); margin-right:4px}
+.chip{padding:2px 10px; border-radius:999px; font-size:.85em; background:var(--accent-soft); border-color:transparent; color:var(--fg)}
+.chip .n{opacity:.6; margin-left:4px; font-size:.9em}
+.chip[aria-pressed="true"]{background:var(--accent); color:#fff}
+.chip.clear{background:none; border-color:var(--border)}
+.chip.clear[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.showmore{background:none; border:0; color:var(--accent); font-size:.82em; padding:4px 0}
+.tagbar .more{background:none; border:0; color:var(--accent); font-size:.85em; padding:2px 6px}
+.tagbar .none{font-size:.85em; color:var(--muted)}
+
+.grid{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:16px; align-items:start}
+@media (max-width:860px){ .grid{grid-template-columns:1fr} }
+.card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px}
+.card h2{margin:0 0 8px; font-size:1.05em; display:flex; align-items:center; gap:8px}
+.card h2 .n{font-size:.8em; color:var(--muted); font-weight:400}
+.card h2 a{margin-left:auto; font-size:.8em; font-weight:400; color:var(--accent); text-decoration:none}
+.card + .card{margin-top:16px}
+.sec{margin:10px 0 2px; font-size:.8em; font-weight:700; letter-spacing:.02em}
+.sec.overdue{color:var(--danger)} .sec.due{color:var(--warn)} .sec.doing{color:var(--accent)} .sec.soon{color:var(--muted)}
+.row{display:grid; grid-template-columns:22px minmax(0,1fr) auto; gap:8px; align-items:center; padding:6px 8px; margin:0 -8px; border-radius:8px; color:inherit; text-decoration:none}
+.row:hover{background:var(--accent-soft)}
+.row .ic{text-align:center}
+.row .ic img{width:18px; height:18px; object-fit:contain; vertical-align:middle}
+.row .nm{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .sub{display:block; font-size:.78em; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .tg{color:var(--accent); margin-left:6px}
+.row .rt{font-size:.78em; color:var(--muted); white-space:nowrap; text-align:right}
+.row .rt.bad{color:var(--danger); font-weight:600}
+.row .rt.warn{color:var(--warn); font-weight:600}
+.empty{color:var(--muted); font-size:.9em; padding:8px 0}
+.tabs{display:flex; gap:4px; margin:0 0 6px}
+.tabs button{padding:3px 10px; font-size:.85em}
+.tabs button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.err{padding:30px; text-align:center; color:var(--danger)}
+.chip .dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; border:1px solid currentColor; opacity:.6; vertical-align:0}
+.chip .dot.set{opacity:1; border-color:transparent}
+.chip .dot:hover{transform:scale(1.4)}
+.row .tg span{margin-right:4px; padding:0 4px; border-radius:4px}
+.row.task.has-ck{grid-template-columns:22px 22px minmax(0,1fr) auto}
+.row .ck{width:16px; height:16px; margin:0; cursor:pointer; accent-color:var(--ok)}
+.row.gone{opacity:.45; text-decoration:line-through}
+.capture{display:flex; gap:8px; margin:0 0 14px}
+.capture input{flex:1; min-width:0; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--panel)}
+.capture input:focus{border-color:var(--accent); outline:none}
+#toast{position:fixed; left:50%; bottom:20px; translate:-50% 0; background:#111; color:#fff; padding:10px 14px; border-radius:8px; display:none; gap:12px; align-items:center; z-index:50; max-width:90vw}
+#toast.show{display:flex}
+#toast button{background:none; color:#93c5fd; border:0; padding:0}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Switch page">
+  <a href="/home" aria-current="page">🏠 Home</a>
+  <a href="/">🔖 Bookmarks</a>
+  <a href="/notes">📝 Notes</a>
+  <a href="/timeline">📊 Timeline</a>
+</nav>
+
+<main>
+  <div class="head">
+    <h1 id="hello"></h1>
+    <span class="date" id="today"></span>
+    <span class="acts">
+      <button type="button" id="dailyBtn">📅 Today's note</button>
+      <button type="button" id="searchBtn" class="primary">🔍 Search (Ctrl+K)</button>
+    </span>
+  </div>
+
+  <form class="capture" id="capture">
+    <input id="capIn" placeholder="✏️ Quick note: press Enter to add it to today’s note" aria-label="Quick note" autocomplete="off" maxlength="2000">
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="tagbar" id="tagbar"></div>
+
+  <div class="grid">
+    <div>
+      <section class="card" id="taskCard">
+        <h2>📌 Today's tasks <span class="n" id="taskCount"></span><a href="/timeline">Timeline →</a></h2>
+        <div id="taskBody"></div>
+      </section>
+      <section class="card" id="tagCard" hidden>
+        <h2 id="tagHead"></h2>
+        <div id="tagBody"></div>
+      </section>
+    </div>
+    <section class="card">
+      <h2>🕘 Recently opened</h2>
+      <div class="tabs" role="group" aria-label="Type">
+        <button type="button" data-rk="all">All</button>
+        <button type="button" data-rk="note">Notes / Tasks</button>
+        <button type="button" data-rk="bm">Bookmark</button>
+      </div>
+      <div id="recentBody"></div>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status"><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<script type="module">
+import { t, locale, translateDom, langPicker } from "/i18n.js";
+import { initPalette, openPalette, openItem, loadAll, getRecent, tagsMatch, matchTags, hostOf, ago,
+  loadTagColors, tagColor, styleTag, pickColor, setTagColor, fmSet, getNote, putNote } from "/shared.js";
+const $ = (s) => document.querySelector(s);
+translateDom();
+initPalette();
+document.querySelector(".topnav").append(langPicker());
+
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter((x) => x != null && x !== false));
+  return e;
+}
+
+// ── Dates (local-time days; "YYYY-MM-DD" strings can be compared directly) ──
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const now = new Date(), TODAY = ymd(now);
+const addDays = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return ymd(d); };
+const daysBetween = (a, b) => Math.round((new Date(b + "T00:00") - new Date(a + "T00:00")) / 864e5);
+const fmtD = (s) => new Date(s + "T00:00").toLocaleDateString(locale, { month: "short", day: "numeric" });
+const hr = now.getHours();
+$("#hello").textContent = hr < 12 ? t("Good morning ☀️") : hr < 18 ? t("Good afternoon 🌤️") : t("Good evening 🌙");
+$("#today").textContent = now.toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+$("#dailyBtn").onclick = () => { location.href = "/notes?daily=1"; };
+$("#searchBtn").onclick = () => openPalette();
+
+// ── State ──
+let data = null;
+let picked = (() => { try { const a = JSON.parse(localStorage.getItem("home.tags") || "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string") : []; } catch { return []; } })();
+let rk = localStorage.getItem("home.rk") || "all";
+let showAllTags = false;
+const passTags = (it) => !picked.length || tagsMatch(matchTags(it), picked);
+const openSecs = new Set();                           // categories where "Show all" was clicked
+
+function render() {
+  renderTags(); renderTasks(); renderTagged(); renderRecent();
+}
+
+// ── Tag filter (several selected = all must be present) ──
+function renderTags() {
+  const count = new Map(), label = new Map();
+  for (const it of [...data.bookmarks, ...data.notes]) for (const tg of it.tags) {
+    const k = tg.toLowerCase();
+    count.set(k, (count.get(k) || 0) + 1);
+    if (!label.has(k)) label.set(k, tg);
+  }
+  picked = picked.filter((p) => count.has(p.toLowerCase()));
+  const all = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const LIMIT = 16;
+  const shown = showAllTags ? all : all.slice(0, LIMIT);
+  for (const p of picked) if (!shown.some(([k]) => k === p.toLowerCase())) shown.push([p.toLowerCase(), count.get(p.toLowerCase())]);
+  const bar = $("#tagbar");
+  if (!all.length) {
+    bar.replaceChildren(h("span", { class: "lbl", text: "🏷" }), h("span", { class: "none", text: t("No tags yet. Add them on a bookmark (✏️ Edit) or in a task's “Tags” field, e.g. #TIA #PRD") }));
+    return;
+  }
+  bar.replaceChildren(
+    h("span", { class: "lbl", text: t("🏷 Filter by tag") }),
+    h("button", { type: "button", class: "chip clear", "aria-pressed": String(!picked.length), text: t("All"), onclick: () => setPicked([]) }),
+    ...shown.map(([k, n]) => {
+      const on = picked.some((p) => p.toLowerCase() === k);
+      const c = tagColor(k);
+      const dot = h("span", { class: "dot" + (c ? " set" : ""), title: t("Change colour"), style: c ? "background:" + c : null });
+      const b = h("button", { type: "button", class: "chip", "aria-pressed": String(on), title: t("Click to filter; pick several = must have all. Click the dot (or right-click) to change colour"),
+        onclick: (e) => { if (e.target === dot) return colorTag(label.get(k), b); setPicked(on ? picked.filter((p) => p.toLowerCase() !== k) : [...picked, label.get(k)]); },
+        oncontextmenu: (e) => { e.preventDefault(); colorTag(label.get(k), b); } },
+        dot, "#" + label.get(k), h("span", { class: "n", text: n }));
+      if (c && !on) styleTag(b, k);
+      return b;
+    }),
+    ...(all.length > LIMIT ? [h("button", { type: "button", class: "more", text: showAllTags ? t("Show less") : t("{n} more…", { n: all.length - LIMIT }), onclick: () => { showAllTags = !showAllTags; renderTags(); } })] : []),
+  );
+}
+async function colorTag(tag, anchor) {
+  const c = await pickColor(anchor, tagColor(tag));
+  if (c === undefined) return;
+  try { await setTagColor(tag, c); render(); } catch (e) { toast(e.message); }
+}
+const tagSpans = (tags) => (tags.length ? h("span", { class: "tg" }, ...tags.map((x) => styleTag(h("span", { text: "#" + x }), x))) : null);
+function setPicked(a) {
+  picked = a;
+  localStorage.setItem("home.tags", JSON.stringify(a));
+  render();
+}
+
+// ── Today's tasks ──
+const BASE_TITLE = document.title;
+/** Tick a task as done right on the home page: changes `completed` in the note's frontmatter (can be undone) */
+async function setDone(tk, done, row) {
+  row?.classList.toggle("gone", done);
+  try {
+    const n = await getNote(tk.path);
+    if (!n) throw new Error(t("Note not found"));
+    await putNote(tk.path, fmSet(n.text, { completed: done ? "true" : null }), n.rev);
+    if (done) toast(t("Completed “{name}”", { name: tk.name }), () => setDone(tk, false));
+    setTimeout(refresh, done ? 600 : 0);
+  } catch (e) {
+    row?.classList.toggle("gone", !done);
+    const ck = row?.querySelector(".ck"); if (ck) ck.checked = !done;
+    toast(e.status === 409 ? t("This note was just changed elsewhere — please try again") : t("Couldn’t change: {err}", { err: e.message }));
+    refresh();
+  }
+}
+// Ticking tasks as done on the home page is hidden because it was easy to click by mistake. Set to true to bring it back (there is an Undo after completing)
+const SHOW_DONE_BOX = false;
+function taskRow(tk, right, cls) {
+  const range = tk.start ? fmtD(tk.start) + " → " + (tk.end ? fmtD(tk.end) : t("TBD")) : "";
+  const ck = h("input", { type: "checkbox", class: "ck", title: t("Tick = done"), "aria-label": t("Complete {name}", { name: tk.name }) });
+  ck.addEventListener("click", (e) => e.stopPropagation());
+  ck.addEventListener("change", () => setDone(tk, ck.checked, ck.closest(".row")));
+  return h("a", { class: "row task" + (SHOW_DONE_BOX ? " has-ck" : ""), href: "/notes?path=" + encodeURIComponent(tk.path), title: tk.desc || tk.path, onclick: (e) => { if (e.target === ck) return; e.preventDefault(); openItem(tk, e); } },
+    SHOW_DONE_BOX ? h("span", { class: "ic" }, ck) : null,
+    h("span", { class: "ic", text: "📌" }),
+    h("span", {}, h("span", { class: "nm", text: tk.name }),
+      h("span", { class: "sub" }, [tk.group, range].filter(Boolean).join("  ·  "), tagSpans(tk.tags))),
+    h("span", { class: "rt" + (cls ? " " + cls : ""), text: right }));
+}
+function renderTasks() {
+  const open = data.notes.filter((x) => x.kind === "task" && !x.done && x.start && passTags(x));
+  const overdue = open.filter((x) => x.end && x.end < TODAY).sort((a, b) => a.end.localeCompare(b.end));
+  const due = open.filter((x) => x.end === TODAY);
+  const doing = open.filter((x) => x.start <= TODAY && (!x.end || x.end > TODAY)).sort((a, b) => (a.end || "9").localeCompare(b.end || "9") || a.start.localeCompare(b.start));
+  const soon = open.filter((x) => x.start > TODAY && x.start <= addDays(7)).sort((a, b) => a.start.localeCompare(b.start));
+  const secs = [
+    ["overdue", t("⚠️ Overdue"), overdue, (x) => [t("{n} days overdue", { n: daysBetween(x.end, TODAY) }), "bad"]],
+    ["due", t("⏰ Due today"), due, () => [t("Today"), "warn"]],
+    ["doing", t("▶️ In progress"), doing, (x) => [x.end ? t("{n} days left", { n: daysBetween(TODAY, x.end) }) : t("No end date"), ""]],
+    ["soon", t("⏭️ Starting within 7 days"), soon, (x) => [daysBetween(TODAY, x.start) === 1 ? t("Tomorrow") : t("In {n} days", { n: daysBetween(TODAY, x.start) }), ""]],
+  ];
+  const n = overdue.length + due.length + doing.length;
+  // Tab title: overdue + due today (ignores the tag filter), so it is visible even while another tab is open
+  const urgent = data.notes.filter((x) => x.kind === "task" && !x.done && x.end && x.end <= TODAY).length;
+  document.title = (urgent ? `(${urgent}) ` : "") + BASE_TITLE;
+  $("#taskCount").textContent = t("{n} to follow up", { n });
+  const MAX = 8;                                       // show at most 8 per category at first
+  const body = secs.filter(([, , xs]) => xs.length).flatMap(([cls, title, xs, rt]) => {
+    const all = openSecs.has(cls) || xs.length <= MAX;
+    return [h("div", { class: "sec " + cls, text: `${title}（${xs.length}）` }), ...(all ? xs : xs.slice(0, MAX)).map((x) => taskRow(x, ...rt(x))),   // i18n-ok
+      ...(xs.length > MAX ? [h("button", { type: "button", class: "showmore", text: all ? t("Show less") : t("Show all {n}", { n: xs.length }), onclick: () => { openSecs.has(cls) ? openSecs.delete(cls) : openSecs.add(cls); renderTasks(); } })] : [])];
+  });
+  $("#taskBody").replaceChildren(...(body.length ? body : [h("div", { class: "empty", text: picked.length ? t("No tasks to follow up with this tag") : t("Nothing to follow up today 🎉") })]));
+}
+
+// ── Tags selected: list every bookmark and note that has these tags ──
+function itemRow(it, right) {
+  const isBm = it.kind === "bm";
+  let ic;
+  if (isBm && it.icon) { const img = h("img", { alt: "", referrerpolicy: "no-referrer", src: it.icon }); img.onerror = () => img.replaceWith("🔖"); ic = h("span", { class: "ic" }, img); }
+  else ic = h("span", { class: "ic", text: isBm ? "🔖" : it.kind === "task" ? (it.done ? "✅" : "📌") : "📄" });
+  const sub = isBm ? [hostOf(it.url), it.folder && "📁 " + it.folder] : [it.folder && "📁 " + it.folder];
+  return h("a", { class: "row", href: isBm ? it.url : "/notes?path=" + encodeURIComponent(it.path), ...(isBm ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+    onclick: (e) => { e.preventDefault(); openItem(it, e); setTimeout(renderRecent, 50); } },
+    ic,
+    h("span", {}, h("span", { class: "nm", text: isBm ? it.title : it.name }),
+      h("span", { class: "sub" }, sub.filter(Boolean).join("  ·  "), tagSpans(it.tags))),
+    h("span", { class: "rt", text: right || "" }));
+}
+function renderTagged() {
+  const card = $("#tagCard");
+  card.hidden = !picked.length;
+  if (!picked.length) return;
+  const bms = data.bookmarks.filter(passTags).sort((a, b) => a.title.localeCompare(b.title, "zh-Hant"));
+  const ns = data.notes.filter(passTags).sort((a, b) => b.mtime - a.mtime);
+  $("#tagHead").replaceChildren("🏷 " + picked.map((x) => "#" + x).join(" "), h("span", { class: "n", text: t("{n} items", { n: bms.length + ns.length }) }));
+  $("#tagBody").replaceChildren(
+    ...(bms.length ? [h("div", { class: "sec", text: t("🔖 Bookmarks") }), ...bms.map((x) => itemRow(x))] : []),
+    ...(ns.length ? [h("div", { class: "sec", text: t("📝 Notes / Tasks") }), ...ns.map((x) => itemRow(x))] : []),
+    ...(!bms.length && !ns.length ? [h("div", { class: "empty", text: t("None") })] : []));
+}
+
+// ── Recently opened (on this computer); with no history yet, fall back to "recently modified" notes ──
+function renderRecent() {
+  document.querySelectorAll("[data-rk]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rk === rk)));
+  const byKey = new Map([...data.bookmarks.map((x) => ["bm:" + x.url, x]), ...data.notes.map((x) => ["note:" + x.path, x])]);
+  let rows = getRecent().filter((r) => rk === "all" || r.type === rk).map((r) => [byKey.get(r.type + ":" + r.key), r.at]).filter(([x]) => x && passTags(x));
+  let fallback = false;
+  if (rows.length < 3 && rk !== "bm") {
+    const have = new Set(rows.map(([x]) => x));
+    const extra = data.notes.filter((x) => !have.has(x) && passTags(x)).sort((a, b) => b.mtime - a.mtime).slice(0, 10 - rows.length).map((x) => [x, x.mtime, true]);
+    if (extra.length) { rows = rows.concat(extra); fallback = true; }
+  }
+  rows = rows.slice(0, 15);
+  $("#recentBody").replaceChildren(...(rows.length ? rows.map(([x, at, edited]) => itemRow(x, (edited ? t("edited ") : "") + ago(at))) : [h("div", { class: "empty", text: t("Nothing yet. Bookmarks and notes you open will appear here.") })]),
+    ...(fallback ? [h("div", { class: "empty", style: "font-size:.78em", text: t("(“edited” = not opened on this computer yet; listed by last modified time)") })] : []));
+}
+document.querySelectorAll("[data-rk]").forEach((b) => (b.onclick = () => { rk = b.dataset.rk; localStorage.setItem("home.rk", rk); renderRecent(); }));
+
+// ── Toast ──
+let undoFn = null, toastTimer;
+function toast(msg, undo) {
+  undoFn = undo || null;
+  $("#toastText").textContent = msg;
+  $("#toastUndo").hidden = !undo;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("#toast").classList.remove("show"); undoFn = null; }, 6000);
+}
+$("#toastUndo").onclick = () => { const f = undoFn; undoFn = null; $("#toast").classList.remove("show"); f?.(); };
+
+// ── Quick note: appended to today's note (日記/YYYY-MM-DD.md), creating it if needed ──
+$("#capture").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const inp = $("#capIn"), text = inp.value.trim();
+  if (!text) return;
+  const path = `日記/${TODAY}.md`;   // same as "📅 Today's note" on the Notes page  i18n-ok
+  const hm = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const line = `- ${hm} ${text.replace(/\r?\n+/g, " ")}`;
+  inp.disabled = true;
+  try {
+    for (let i = 0; i < 2; i++) {                     // conflict with a change made elsewhere at the same time: read again and retry once
+      const n = await getNote(path);
+      const body = n ? n.text.replace(/\s*$/, "") + "\n" + line + "\n" : `# ${TODAY}\n\n${line}\n`;
+      try { await putNote(path, body, n ? n.rev : null); break; }
+      catch (err) { if (err.status !== 409 || i) throw err; }
+    }
+    inp.value = "";
+    toast(t("Added to today’s note"));
+    refresh();
+  } catch (err) { toast(t("Couldn’t add: {err}", { err: err.message })); }
+  finally { inp.disabled = false; inp.focus(); }
+});
+
+// ── Load; refresh when returning to this page ──
+async function refresh() {
+  try { [data] = await Promise.all([loadAll(), loadTagColors()]); render(); }
+  catch (e) { if (!data) document.querySelector("main").replaceChildren(h("div", { class: "err", text: t("Couldn't load data: {err}. Make sure the local service is running (start-bookmarks.cmd), then refresh.", { err: e.message }) })); }
+}
+await refresh();
+addEventListener("focus", refresh);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

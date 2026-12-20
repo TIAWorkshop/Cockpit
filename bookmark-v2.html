@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'">
+<title>Bookmarks · Cockpit</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#fff; --side:#2f3542; --side-fg:#f1f2f6; --side-hover:#57606f;
+  --accent:#3b82f6; --accent-soft:#3b82f61f; --fg:#1f2328; --muted:#6b7280; --border:#e5e7eb; --danger:#dc2626;
+  --mark:#fde68a; --radius:8px; font-family:system-ui,"Segoe UI","Noto Sans HK",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#16181d; --panel:#22252c; --side:#101216; --side-hover:#2c313a;
+        --fg:#e6e8eb; --muted:#9aa1ab; --border:#333842; --mark:#854d0e;}
+}
+*{box-sizing:border-box}
+body{margin:0; display:grid; grid-template-columns:240px 1fr; grid-template-rows:40px 1fr; height:100dvh; background:var(--bg); color:var(--fg)}
+@media (max-width:700px){ body{grid-template-columns:1fr; grid-template-rows:40px auto 1fr} .sidebar{max-height:35dvh} }
+.appnav{grid-column:1/-1; height:40px; display:flex; align-items:center; gap:4px; padding:0 12px; background:var(--side); color:var(--side-fg); border-bottom:1px solid #0003}
+.appnav a{color:inherit; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:.9em; opacity:.8}
+.appnav a:hover{background:var(--side-hover); opacity:1}
+.appnav a[aria-current="page"]{background:var(--accent); color:#fff; opacity:1}
+.appnav .lang-picker{margin-left:auto; padding:3px 6px; font-size:.85em; background:transparent; color:inherit; border-color:#ffffff40; cursor:pointer}
+.appnav .lang-picker option{color:var(--fg); background:var(--panel)}
+button,input,select{font:inherit; color:inherit}
+button{padding:6px 10px; border:1px solid var(--border); background:var(--panel); border-radius:6px; cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5; cursor:default}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+button.danger{color:var(--danger)}
+button.primary.danger{background:var(--danger); border-color:var(--danger); color:#fff}
+input,select{padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--panel)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+mark{background:var(--mark); color:inherit; border-radius:2px}
+
+/* ── Sidebar ── */
+.sidebar{background:var(--side); color:var(--side-fg); padding:14px; overflow:auto; display:flex; flex-direction:column; gap:4px}
+.sidebar h2{font-size:1rem; margin:0 0 8px}
+.folder{display:flex; align-items:center; gap:6px; width:100%; text-align:left; background:none; border:0; color:inherit; padding:6px 8px; border-radius:6px}
+.folder:hover{background:var(--side-hover)}
+.folder[aria-current="true"]{background:var(--accent)}
+.folder.drop{outline:2px dashed #fff}
+.folder.drop-before{box-shadow:inset 0 3px 0 #fff}
+.folder.dragging{opacity:.4}
+.folder[draggable="true"]{cursor:grab}
+.folder .count{margin-left:auto; opacity:.7; font-size:.85em}
+.folder-tools{display:flex; gap:4px; margin-top:8px; flex-wrap:wrap}
+.folder-tools button{background:transparent; color:inherit; border-color:#ffffff40}
+.hint{font-size:.75em; opacity:.6; margin-top:6px}
+.sidebar h2.tags-h{margin-top:18px}
+#tagList{display:flex; flex-wrap:wrap; gap:4px}
+#tagList button{padding:2px 8px; border-radius:999px; font-size:.82em; background:#ffffff14; border:1px solid #ffffff30; color:inherit}
+#tagList button .n{opacity:.6; margin-left:3px}
+#tagList button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent)}
+#tagList .none{font-size:.78em; opacity:.6}
+.card .tags{display:flex; flex-wrap:wrap; gap:3px; position:relative; z-index:1}
+.card .tags:empty{display:none}
+.card .tags button{border:0; padding:0 6px; border-radius:999px; font-size:.75em; background:var(--accent-soft); color:var(--accent); line-height:1.6}
+.card .tags button:hover{background:var(--accent); color:#fff}
+.bookmarks.list .card .tags{flex:none; flex-wrap:nowrap; max-width:40%; overflow:hidden}
+#tagList .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; border:1px solid currentColor; opacity:.5}
+#tagList .dot.set{opacity:1; border-color:transparent}
+#tagList .dot:hover{transform:scale(1.4)}
+/* Bookmark colour (chosen by hand, or taken from the first tag that has a colour) */
+.card.colored{border-color:color-mix(in srgb,var(--cc) 55%,var(--border))}
+.bookmarks.list .card.colored{box-shadow:inset 4px 0 0 var(--cc)}
+.bookmarks.grid .card.colored{box-shadow:inset 0 4px 0 var(--cc); background:linear-gradient(color-mix(in srgb,var(--cc) 7%,transparent),transparent 60%),var(--panel)}
+.swatches{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.swatches button{width:24px; height:24px; border-radius:50%; padding:0; border:1px solid #0002}
+.swatches button[aria-pressed="true"]{outline:2px solid var(--fg); outline-offset:2px}
+.swatches .none{width:auto; height:auto; border-radius:6px; padding:2px 8px; font-size:.8em; background:none; border:1px solid var(--border)}
+.swatches input[type=color]{width:26px; height:26px; padding:0; border:0; background:none; cursor:pointer}
+
+/* ── Toolbar ── */
+.main{overflow:auto; padding:18px; container-type:inline-size}
+.toolbar{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center}
+.toolbar form{display:flex; gap:8px; flex:2 1 320px}
+#urlInput{flex:1; min-width:0}
+#searchInput{flex:1 1 200px; min-width:0}
+.seg{display:flex; gap:4px}
+.seg button[aria-pressed="true"],#selectBtn[aria-pressed="true"]{background:var(--accent); color:#fff; border-color:var(--accent)}
+.status{font-size:.85em; color:var(--muted); white-space:nowrap}
+#moreBtn{anchor-name:--more; font-weight:700; letter-spacing:1px}
+#moreMenu{position-anchor:--more; position-area:bottom span-left; inset:auto; margin:6px 0 0;
+  padding:6px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--fg);
+  box-shadow:0 10px 30px #00000026; min-width:200px}
+#moreMenu button{display:block; width:100%; text-align:left; border:0; background:none; padding:8px 10px}
+#moreMenu button:hover:not(:disabled){background:var(--accent-soft)}
+#moreMenu hr{border:0; border-top:1px solid var(--border); margin:4px 0}
+
+/* ── Multi-select toolbar ── */
+#bulkBar{position:sticky; top:-18px; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  margin:-6px -6px 12px; padding:8px 10px; border-radius:10px; background:var(--panel); border:1px solid var(--accent);
+  box-shadow:0 4px 14px #0000001a}
+#bulkBar[hidden]{display:none}
+#bulkBar .count{font-weight:600; margin-right:auto}
+
+/* ── Bookmarks: shared ── */
+.section h3{margin:16px 0 6px; font-size:.95rem; color:var(--muted)}
+.card{position:relative; display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:8px 10px; cursor:grab; min-width:0}
+.card.dragging{opacity:.4}
+.card.drop-before{box-shadow:inset 3px 0 0 var(--accent)}
+.card .icon{flex:none; display:grid; place-items:center}
+.card img{width:18px; height:18px; object-fit:contain}
+.card .info{flex:1; min-width:0; display:flex; align-items:center; gap:8px}
+.card a{color:inherit; text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.card a:hover{text-decoration:underline}
+.card .host{color:var(--muted); font-size:.8em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.card .path,.card .meta{display:none}
+.card .nflag{display:none}
+.card.has-note .nflag{display:inline}
+.card.has-note [data-act="note"]{filter:none}
+.card [data-act="note"]{filter:grayscale(1) opacity(.55)}
+.bookmarks.list .card.has-note .icon::after{content:"📝"; font-size:9px; position:absolute; margin:12px 0 0 14px}
+.card .actions{display:flex; gap:2px; position:relative; z-index:1}
+.card .actions button{border:0; background:none; padding:2px 6px}
+.card .check{display:none; flex:none; width:20px; height:20px; border-radius:6px; border:2px solid var(--muted); place-items:center; font-size:13px; color:#fff; position:relative; z-index:1}
+.selecting .card{cursor:pointer}
+.selecting .card .check{display:grid}
+.selecting .card .actions{display:none}
+.card.selected{border-color:var(--accent); background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--panel)}
+.card.selected .check{background:var(--accent); border-color:var(--accent)}
+.card.selected .check::after{content:"✓"}
+
+/* ── List: one per row ── */
+.bookmarks.list .cards{display:flex; flex-direction:column; gap:6px}
+.bookmarks.list .card a{flex:1}
+@container (max-width:520px){ .bookmarks.list .card .host{display:none} }
+
+/* ── Grid: cards ── */
+.bookmarks.grid .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px}
+.bookmarks.grid .card{flex-direction:column; align-items:stretch; gap:10px; padding:14px; min-height:150px;
+  transition:transform .15s, box-shadow .15s, border-color .15s}
+.bookmarks.grid .card:hover{transform:translateY(-2px); box-shadow:0 6px 18px #0000001a; border-color:var(--accent)}
+.bookmarks.grid .card .icon{width:48px; height:48px; border-radius:12px; background:var(--bg); border:1px solid var(--border)}
+.bookmarks.grid .card img{width:30px; height:30px}
+.bookmarks.grid .card .info{flex-direction:column; align-items:stretch; gap:3px}
+.bookmarks.grid .card a{font-weight:600; line-height:1.35; white-space:normal;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+.bookmarks.grid .card a::after{content:""; position:absolute; inset:0; border-radius:inherit}  /* the whole card is clickable */
+.bookmarks.grid .card .path{display:block; color:var(--muted); font-size:.78em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.8}
+.bookmarks.grid .card .path[hidden]{display:none}
+.bookmarks.grid .card .meta{display:flex; gap:8px; justify-content:space-between; margin-top:auto; padding-top:8px;
+  border-top:1px dashed var(--border); color:var(--muted); font-size:.75em}
+.bookmarks.grid .card .meta > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.bookmarks.grid .card .meta .fname{flex:1; min-width:0}
+.bookmarks.grid .card .meta .nflag,.bookmarks.grid .card .meta .added{flex:none}
+.bookmarks.grid .card .actions{position:absolute; top:8px; right:8px; opacity:0; transition:opacity .15s;
+  background:var(--panel); border-radius:6px}
+.bookmarks.grid .card:hover .actions,.bookmarks.grid .card:focus-within .actions{opacity:1}
+.bookmarks.grid .card .check{position:absolute; top:10px; right:10px}
+@media (hover:none){ .bookmarks.grid .card .actions{opacity:1} }
+.empty{color:var(--muted); padding:30px; text-align:center}
+
+/* ── Dialogs ── */
+dialog{border:1px solid var(--border); border-radius:12px; background:var(--panel); color:var(--fg); padding:18px; width:min(440px,92vw)}
+dialog::backdrop{background:#0006}
+dialog form{display:grid; gap:10px}
+dialog label{display:grid; gap:4px; font-size:.9em}
+dialog menu{display:flex; justify-content:flex-end; gap:8px; margin:6px 0 0; padding:0}
+dialog h3{margin:0}
+.muted{color:var(--muted); font-size:.85em}
+.fetch-row{display:flex; align-items:center; gap:8px; min-height:28px}
+.fetch-row img{width:24px; height:24px; object-fit:contain; cursor:pointer}
+.fetch-row button{font-size:.85em}
+.fetch-row #fetchStatus{margin-right:auto}
+
+#toast{position:fixed; left:50%; bottom:20px; translate:-50% 0; background:#111; color:#fff; padding:10px 14px; border-radius:8px; display:none; gap:12px; align-items:center; z-index:10}
+#toast.show{display:flex}
+#toast button{background:none; color:#93c5fd; border:0}
+
+/* ── file:// notice ── */
+.notice{grid-column:1/-1; grid-row:1/-1; display:grid; place-items:center; padding:24px}
+.notice > div{max-width:560px; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:24px; line-height:1.6}
+.notice code{background:var(--bg); padding:2px 6px; border-radius:4px}
+.notice a.big{display:inline-block; margin:8px 0; padding:10px 16px; border-radius:8px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600}
+</style>
+</head>
+<body>
+
+<nav class="appnav" aria-label="Switch">
+  <a href="/home">🏠 Home</a>
+  <a href="/" aria-current="page">🔖 Bookmarks</a>
+  <a href="/notes">📝 Notes</a>
+  <a href="/timeline">📊 Timeline</a>
+</nav>
+
+<nav class="sidebar" aria-label="Folders">
+  <h2>📁 Folders</h2>
+  <div id="folderList"></div>
+  <div class="folder-tools">
+    <button id="addFolderBtn" type="button">＋ Folder</button>
+    <button id="renameFolderBtn" type="button">Rename</button>
+    <button id="deleteFolderBtn" type="button">Delete</button>
+  </div>
+  <div class="hint">Drag folders to reorder; drag bookmarks onto a folder to move them.</div>
+  <h2 class="tags-h">🏷 Tags</h2>
+  <div id="tagList"></div>
+</nav>
+
+<main class="main">
+  <div class="toolbar">
+    <form id="addForm">
+      <input id="urlInput" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="Paste a URL, press Enter to add" required>
+      <button class="primary">Add</button>
+    </form>
+    <input id="searchInput" type="search" placeholder="Search (press /; #tag to filter)" aria-label="Search">
+    <span class="seg" role="group" aria-label="View">
+      <button type="button" data-view="list">List</button>
+      <button type="button" data-view="grid">Grid</button>
+    </span>
+    <button type="button" id="selectBtn" aria-pressed="false" title="Select multiple bookmarks to move or delete (or Ctrl + click a bookmark)">☑ Select</button>
+    <button type="button" id="moreBtn" popovertarget="moreMenu" title="More" aria-label="More">⋯</button>
+    <span id="status" class="status"></span>
+  </div>
+
+  <div id="moreMenu" popover>
+    <button type="button" id="refreshIconsBtn">🔄 Refresh all icons</button>
+    <hr>
+    <button type="button" id="exportBtn">⬇️ Export JSON</button>
+    <button type="button" id="importBtn">⬆️ Import JSON</button>
+  </div>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+
+  <div id="bulkBar" hidden>
+    <span class="count" id="bulkCount"></span>
+    <button type="button" id="bulkAllBtn">Select all (shown)</button>
+    <select id="bulkFolder" aria-label="Move to folder"></select>
+    <button type="button" id="bulkMoveBtn">Move</button>
+    <button type="button" id="bulkTagBtn">🏷 Add tags</button>
+    <button type="button" id="bulkDeleteBtn" class="danger">Delete</button>
+    <button type="button" id="bulkDoneBtn" class="primary">Done</button>
+  </div>
+
+  <div id="bookmarks" class="bookmarks grid" aria-live="polite"></div>
+</main>
+
+<template id="cardTpl">
+  <div class="card" draggable="true">
+    <span class="icon"><img alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+    <span class="info">
+      <a target="_blank" rel="noopener noreferrer"></a>
+      <span class="host"></span>
+      <span class="tags"></span>
+      <span class="path"></span>
+      <span class="meta"><span class="fname"></span><span class="nflag" title="This bookmark has a note">📝</span><time class="added"></time></span>
+    </span>
+    <span class="check" aria-hidden="true"></span>
+    <span class="actions">
+      <button type="button" data-act="note" aria-label="Note" title="Open this bookmark's note (creates one if none)">📝</button>
+      <button type="button" data-act="edit" aria-label="Edit">✏️</button>
+      <button type="button" data-act="delete" aria-label="Delete">🗑️</button>
+    </span>
+  </div>
+</template>
+
+<dialog id="editDialog">
+  <form method="dialog" id="editForm">
+    <h3 id="editHeading">Bookmark</h3>
+    <div class="fetch-row">
+      <img id="editIcon" alt="" referrerpolicy="no-referrer" title="Click to re-fetch the icon">
+      <span id="fetchStatus" class="muted"></span>
+      <button type="button" id="refreshIconBtn" title="Re-fetch this site's icon (icon only)">🔄 Icon</button>
+      <button type="button" id="fetchMetaBtn" title="Re-fetch site title and icon (overwrites title)">🔄 Title + Icon</button>
+    </div>
+    <label>Title <input name="title" required maxlength="300"></label>
+    <label>URL <input name="url" type="text" inputmode="url" spellcheck="false" required></label>
+    <label>Folder <select name="folderId"></select></label>
+    <div><span class="muted">Colour (leave unset to use the tag colour)</span><div class="swatches" id="colorRow"></div></div>
+    <label>Tags <input name="tags" placeholder="#TIA #PRD (space-separated)" autocomplete="off" spellcheck="false"></label>
+    <menu>
+      <button value="cancel" formnovalidate type="submit">Cancel</button>
+      <button value="ok" class="primary" type="submit">Save</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="promptDialog">
+  <form method="dialog">
+    <h3 id="promptHeading"></h3>
+    <p id="promptText" hidden></p>
+    <label id="promptLabel"><input name="value"></label>
+    <menu id="promptMenu"></menu>
+  </form>
+</dialog>
+
+<div id="toast" role="status"><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
+
+<script type="module">
+// Language pack; when opened via file:// /i18n.js cannot load, so fall back to the English source text so the notice below still shows
+const { t, tErr, locale, translateDom, langPicker } = await import("/i18n.js").catch(() => ({
+  tErr: (j) => j?.error,
+  t: (s, v) => (v ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : s),
+  locale: "en-GB", translateDom: () => {}, langPicker: () => document.createDocumentFragment(),
+}));
+// ───────── Constants and helpers ─────────
+const UNCATEGORIZED = "Uncategorized";
+const DEFAULT_ICON = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#9ca3af"/><text x="12" y="17" font-size="14" text-anchor="middle" fill="#fff">?</text></svg>');
+/** Letter icon used when a site has no icon: generated locally (first character of the domain + a fixed colour), never fetched from a third party */
+const ICON_HUES = [210, 262, 330, 12, 38, 150, 178, 232];
+function letterIcon(url) {
+  let host = "";
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+  const ch = /[\p{L}\p{N}]/u.exec(host)?.[0]?.toUpperCase();
+  if (!ch) return DEFAULT_ICON;
+  let hash = 0;
+  for (const c of host) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
+  return "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="hsl(${ICON_HUES[hash % ICON_HUES.length]} 55% 45%)"/><text x="12" y="17" font-size="14" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" fill="#fff">${ch}</text></svg>`);
+}
+const SERVICE_URL = "http://127.0.0.1:8790/";
+const $ = (s) => document.querySelector(s);
+const uid = () => crypto.randomUUID();
+
+/** Accept http/https only; everything else (javascript: etc.) is rejected */
+function safeUrl(raw) {
+  if (!raw) return null;
+  let s = String(raw).trim();
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
+  try {
+    const u = new URL(s);
+    return (u.protocol === "http:" || u.protocol === "https:") ? u.href : null;
+  } catch { return null; }
+}
+/** Icons must be data:image/* (fetched by the local service and stored in bookmarks.json).
+ *  Remote URLs are not allowed: the browser would request the image from that site as soon as it is shown, telling a third party which bookmarks you have */
+function safeIcon(raw) {
+  if (typeof raw !== "string") return null;
+  return /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|jpg|gif|webp|avif|bmp);/i.test(raw) ? raw : null;
+}
+/** For deciding "same URL": ignores http/https, www., domain case and a trailing / */
+function urlKey(url) {
+  const u = new URL(url);
+  const path = u.pathname.replace(/\/+$/, "");
+  return u.hostname.toLowerCase().replace(/^www\./, "") + (u.port ? ":" + u.port : "") + path + u.search + (u.hash.length > 1 ? u.hash : "");
+}
+const hostOf = (url) => new URL(url).hostname.replace(/^www\./, "");
+
+// ───────── Old data (browser IndexedDB): used only for migration ─────────
+function openIdb() {
+  return new Promise((res) => {
+    const r = indexedDB.open("mybookmarks", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => res(null);
+  });
+}
+async function idbGet(k) {
+  const idb = await openIdb();
+  if (!idb) return undefined;
+  return new Promise((res) => { const r = idb.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); });
+}
+async function idbSet(k, v) {
+  const idb = await openIdb();
+  if (!idb) return;
+  return new Promise((res) => { const tx = idb.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = tx.onerror = () => res(); });
+}
+
+// ───────── Opened via file://: no longer supported, point to the local service ─────────
+if (location.protocol === "file:") {
+  const old = await idbGet("db").catch(() => null);
+  const box = document.createElement("div");
+  box.className = "notice";
+  box.innerHTML = `<div>
+    <h2>${t("Please open Cockpit through the local service")}</h2>
+    <p>${t("For safety and to keep data in one place, all bookmarks are now stored in <code>bookmarks.json</code> and read/written through the local service. Opening the file directly by double-clicking is no longer supported.")}</p>
+    <a class="big" href="${SERVICE_URL}">${t("Open {url}", { url: SERVICE_URL })}</a>
+    <p class="muted">${t("Can't open it? Double-click <code>start-bookmarks.cmd</code> in the MyBookmarks folder, or run <code>node bookmark-server.mjs</code>.")}</p>
+    <div id="oldData"></div>
+  </div>`;
+  document.body.replaceChildren(box);
+  if (old?.items?.length) {
+    const p = document.createElement("p");
+    p.textContent = t("This browser (double-click version) still has {n} old bookmarks. Export them, then in the new version use \"⋯ → Import JSON\" and choose \"Merge\".", { n: old.items.length });
+    const b = document.createElement("button");
+    b.textContent = t("⬇️ Export old bookmarks");
+    b.onclick = () => downloadJson(old, "bookmarks-from-browser.json");
+    $("#oldData").append(p, b);
+  }
+  throw new Error("file:// mode");                    // stop here, do not continue
+}
+
+// Shared: tags, recently opened, Ctrl+K search
+// Still works if it cannot load (e.g. the local service has not been restarted and is still the old version): just no Ctrl+K search or "recently opened"
+const { parseTags, tagsMatch, recordRecent, initPalette, COLORS = [], okColor = () => null, loadTagColors = async () => {}, tagColor = () => null, firstTagColor = () => null, styleTag = (n) => n, pickColor = async () => undefined, setTagColor = async () => {} } = await import("/shared.js").catch((e) => { console.warn("shared.js", e); return ({
+  parseTags: (s) => [...new Set(String(Array.isArray(s) ? s.join(" ") : s ?? "").replace(/^\s*\[|\]\s*$/g, "").split(/[\s,]+/).map((x) => x.replace(/^#+/, "").replace(/^["']|["']$/g, "")).filter(Boolean))].slice(0, 20),
+  tagsMatch: (tags, want, prefix = false) => want.every((w) => (tags || []).some((x) => (prefix ? x.toLowerCase().startsWith(w.toLowerCase()) : x.toLowerCase() === w.toLowerCase()))),
+  recordRecent: () => {}, renameRecent: () => {}, initPalette: () => {}, noteTags: () => [], fmTags: () => [],
+}); });
+
+function downloadJson(data, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ───────── Data format ─────────
+/**
+ * Normalise data of any version (old v1 format / v2) into v2:
+ * { version:2, foldersOrdered:true, folders:[{id,name}], items:[{id,title,url,icon,folderId,createdAt}] }
+ * - keep valid ids; trim titles; keep only http/https URLs; keep only the first of each URL (urlKey)
+ * - folder "All" or a folder that does not exist → Uncategorized
+ */
+function normalize(input) {
+  if (!input || typeof input !== "object" || !Array.isArray(input.items)) throw new Error(t("Not a valid bookmarks file (missing items)"));
+  const v2 = input.version === 2;
+  const folders = [], byName = new Map(), usedIds = new Set();
+  const freshId = (id) => (typeof id === "string" && id && !usedIds.has(id) ? id : uid());
+  const ensureFolder = (name, id) => {
+    name = String(name ?? "").trim() || UNCATEGORIZED;
+    if (name === "All") name = UNCATEGORIZED;
+    if (!byName.has(name)) { const f = { id: freshId(id), name }; usedIds.add(f.id); folders.push(f); byName.set(name, f); }
+    return byName.get(name);
+  };
+  const idToFolder = new Map();
+  for (const f of input.folders ?? []) {
+    const name = v2 ? f?.name : f;
+    if (name === "All") continue;
+    const nf = ensureFolder(name, v2 ? f?.id : null);
+    if (v2 && f?.id) idToFolder.set(f.id, nf);
+  }
+  const seen = new Set(), items = [];
+  for (const it of input.items) {
+    const url = safeUrl(it?.url);
+    if (!url || seen.has(urlKey(url))) continue;
+    seen.add(urlKey(url));
+    const folder = v2 ? (idToFolder.get(it.folderId) ?? ensureFolder(UNCATEGORIZED)) : ensureFolder(it.folder);
+    const id = freshId(it.id); usedIds.add(id);
+    items.push({
+      id,
+      title: String(it.title ?? "").trim() || hostOf(url),
+      url,
+      ...(safeIcon(it.icon) ? { icon: safeIcon(it.icon) } : {}),   // not stored when there is none; a letter icon is shown instead
+      folderId: folder.id,
+      createdAt: Number(it.createdAt) || Date.now(),
+      ...(it.visits ? { visits: Number(it.visits) || 0 } : {}),
+      ...(Number(it.lastVisit) ? { lastVisit: Number(it.lastVisit) } : {}),
+      ...(okColor(it.color) ? { color: okColor(it.color) } : {}),
+      ...(parseTags(it.tags || []).length ? { tags: parseTags(it.tags) } : {}),
+    });
+  }
+  if (!folders.length) ensureFolder(UNCATEGORIZED);
+  // Folders used to be sorted by name; the first time we switch to "custom order", sort them by name first
+  if (!input.foldersOrdered) folders.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
+  return { version: 2, foldersOrdered: true, folders, items };
+}
+
+// ───────── Data: read and write bookmarks.json through the local service ─────────
+let db, rev = null;
+let saveState = "saved";                            // saved | saving | error
+let dirty = false;
+
+async function loadFromServer() {
+  const r = await fetch("/api/data", { cache: "no-store" });
+  if (!r.ok) throw new Error(t("Local service responded {status}", { status: r.status }));
+  const j = await r.json();
+  rev = j.rev;
+  return j.data;
+}
+
+let saveChain = Promise.resolve();
+function save() {
+  dirty = true;
+  setSaveState("saving");
+  saveChain = saveChain.then(async () => {
+    if (!dirty) return;
+    dirty = false;
+    try {
+      const r = await fetch("/api/data", {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-mybookmarks": "1" },
+        body: JSON.stringify({ data: db, baseRev: rev }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 409) {
+        // Another tab or someone editing the file directly changed it: the file wins
+        db = normalize(j.data); rev = j.rev;
+        setSaveState("saved"); render();
+        toast(t("bookmarks.json was changed elsewhere and has been reloaded. Your last change wasn't saved, please do it again"));
+        return;
+      }
+      if (!r.ok) throw new Error(tErr(j) || r.status);
+      rev = j.rev;
+      setSaveState(dirty ? "saving" : "saved");
+    } catch (e) {
+      dirty = true;
+      setSaveState("error", e.message);
+    }
+  });
+  return saveChain;
+}
+// Save failed (e.g. the service is down): retry when the window regains focus or every 15 seconds
+addEventListener("focus", () => { if (saveState === "error") save(); });
+setInterval(() => { if (saveState === "error") save(); }, 15000);
+addEventListener("beforeunload", (e) => { if (saveState !== "saved") e.preventDefault(); });
+
+function setSaveState(s, msg) {
+  saveState = s;
+  const el = $("#status");
+  el.textContent = { saved: t("🟢 Saved"), saving: t("🟡 Saving…"), error: t("🔴 Not saved") }[s];
+  el.title = s === "error" ? t("Couldn't save ({msg}). Will retry automatically once the local service is back.", { msg }) : t("Data is stored in bookmarks.json (via the local service)");
+}
+
+// ───────── State ─────────
+const state = {
+  folderId: "ALL",
+  view: localStorage.getItem("bm.view") || "grid",
+  q: "",
+  tags: [],                                       // tags selected in the sidebar (all must be present)
+  selecting: false,
+  selected: new Set(),
+};
+const folderName = (id) => db.folders.find((f) => f.id === id)?.name ?? UNCATEGORIZED;
+function uncategorized() {
+  let f = db.folders.find((x) => x.name === UNCATEGORIZED);
+  if (!f) { f = { id: uid(), name: UNCATEGORIZED }; db.folders.push(f); }
+  return f;
+}
+const findDup = (url, exceptId) => { const k = urlKey(url); return db.items.find((x) => x.id !== exceptId && urlKey(x.url) === k); };
+
+// ───────── Rendering (everything uses textContent / DOM; user data is never concatenated into innerHTML) ─────────
+const DT_ITEM = "application/x-bookmark-id", DT_FOLDER = "application/x-folder-id";
+
+function renderFolders() {
+  const list = $("#folderList");
+  const counts = new Map();
+  for (const it of db.items) counts.set(it.folderId, (counts.get(it.folderId) ?? 0) + 1);
+  const entries = [{ id: "ALL", name: t("All"), count: db.items.length }, ...db.folders.map((f) => ({ ...f, count: counts.get(f.id) ?? 0 }))];
+  list.replaceChildren(...entries.map((f) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "folder";
+    b.setAttribute("aria-current", String(state.folderId === f.id));
+    const name = document.createElement("span"); name.textContent = f.name;
+    const cnt = document.createElement("span"); cnt.className = "count"; cnt.textContent = f.count;
+    b.append(name, cnt);
+    b.onclick = () => { state.folderId = f.id; render(); };
+    if (f.id === "ALL") return b;
+
+    // drag folders to reorder
+    b.draggable = true;
+    b.ondragstart = (e) => { e.dataTransfer.setData(DT_FOLDER, f.id); e.dataTransfer.effectAllowed = "move"; b.classList.add("dragging"); };
+    b.ondragend = () => b.classList.remove("dragging");
+    b.ondragover = (e) => {
+      const types = e.dataTransfer.types;
+      if (types.includes(DT_ITEM)) { e.preventDefault(); b.classList.add("drop"); }
+      else if (types.includes(DT_FOLDER)) { e.preventDefault(); b.classList.add("drop-before"); }
+    };
+    b.ondragleave = () => b.classList.remove("drop", "drop-before");
+    b.ondrop = (e) => {
+      b.classList.remove("drop", "drop-before");
+      const folderId = e.dataTransfer.getData(DT_FOLDER);
+      if (folderId) {
+        e.preventDefault();
+        if (folderId === f.id) return;
+        const from = db.folders.findIndex((x) => x.id === folderId);
+        if (from < 0) return;
+        const rec = recordMove([]);
+        const [moved] = db.folders.splice(from, 1);
+        db.folders.splice(db.folders.findIndex((x) => x.id === f.id), 0, moved);   // dropped above the target
+        save(); render();
+        pushMove(rec, t("Moved folder “{name}”", { name: moved.name }));
+        return;
+      }
+      const id = e.dataTransfer.getData(DT_ITEM);
+      if (!id) return;
+      e.preventDefault();
+      // dragging a selected bookmark = move all selected ones
+      const ids = state.selected.has(id) ? [...state.selected] : [id];
+      moveItems(ids, f.id);
+    };
+    return b;
+  }));
+  const isAll = state.folderId === "ALL";
+  $("#renameFolderBtn").disabled = isAll;
+  $("#deleteFolderBtn").disabled = isAll;
+}
+
+/** In q, #xxx = a tag (a matching start is enough); the other words must be found in the title / URL / folder / tags */
+function splitQuery(q) {
+  const words = [], tags = [];
+  for (const w of q.split(/\s+/).filter(Boolean)) (w.startsWith("#") && w.length > 1 ? tags : words).push(w.startsWith("#") ? w.slice(1) : w);
+  return { words, tags, text: words.join(" ") };
+}
+function matches(it, q) {
+  const tags = it.tags || [];
+  if (state.tags.length && !tagsMatch(tags, state.tags)) return false;
+  if (!q) return true;
+  const { words, tags: qt } = splitQuery(q);
+  if (qt.length && !tagsMatch(tags, qt, true)) return false;
+  const hay = [it.title, it.url, folderName(it.folderId), ...tags].join("\n").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+function renderTags() {
+  const count = new Map(), label = new Map();
+  for (const it of db.items) for (const tg of it.tags || []) { const k = tg.toLowerCase(); count.set(k, (count.get(k) || 0) + 1); if (!label.has(k)) label.set(k, tg); }
+  state.tags = state.tags.filter((x) => count.has(x.toLowerCase()));
+  const box = $("#tagList");
+  if (!count.size) { box.replaceChildren(Object.assign(document.createElement("span"), { className: "none", textContent: t("No tags yet — add them with ✏️ on a bookmark") })); return; }
+  box.replaceChildren(...[...count].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => {
+    const on = state.tags.some((x) => x.toLowerCase() === k);
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-pressed", String(on));
+    b.title = t("Click to filter; pick several = must have all");
+    const c = document.createElement("span"); c.className = "n"; c.textContent = n;
+    const col = tagColor(k);
+    const dot = document.createElement("span"); dot.className = "dot" + (col ? " set" : ""); dot.title = t("Change colour");
+    if (col) dot.style.background = col;
+    b.append(dot, "#" + label.get(k), c);
+    b.title = t("Click to filter; pick several = must have all. Click the dot (or right-click) to change colour");
+    b.onclick = (e) => (e.target === dot ? colorTag(label.get(k), b) : toggleTag(label.get(k)));
+    b.oncontextmenu = (e) => { e.preventDefault(); colorTag(label.get(k), b); };
+    return b;
+  }));
+}
+async function colorTag(tag, anchor) {
+  const c = await pickColor(anchor, tagColor(tag));
+  if (c === undefined) return;
+  try { await setTagColor(tag, c); render(); } catch (e) { toast(e.message); }
+}
+function toggleTag(tag) {
+  const on = state.tags.some((x) => x.toLowerCase() === tag.toLowerCase());
+  state.tags = on ? state.tags.filter((x) => x.toLowerCase() !== tag.toLowerCase()) : [...state.tags, tag];
+  render();
+}
+
+/** Put text into el, wrapping the parts that match q in <mark> (without innerHTML) */
+function setHighlighted(el, text, q) {
+  if (!q) { el.textContent = text; return; }
+  const lower = text.toLowerCase(), parts = [];
+  let i = 0, j;
+  while ((j = lower.indexOf(q, i)) !== -1) {
+    if (j > i) parts.push(text.slice(i, j));
+    const m = document.createElement("mark"); m.textContent = text.slice(j, j + q.length); parts.push(m);
+    i = j + q.length;
+  }
+  parts.push(text.slice(i));
+  el.replaceChildren(...parts);
+}
+
+function createCard(it, q) {
+  const node = $("#cardTpl").content.firstElementChild.cloneNode(true);
+  node.dataset.id = it.id;
+  node.classList.toggle("selected", state.selected.has(it.id));
+  const img = node.querySelector("img");
+  img.src = it.icon || letterIcon(it.url);
+  img.onerror = () => { img.onerror = null; img.src = letterIcon(it.url); };
+  const a = node.querySelector("a");
+  a.href = it.url;          // already passed through safeUrl, so it can only be http/https
+  setHighlighted(a, it.title, q);
+  a.title = it.url;
+  a.onclick = (e) => {
+    if (state.selecting || e.ctrlKey || e.metaKey) return;   // leave selection to the card handler
+    it.visits = (it.visits || 0) + 1; it.lastVisit = Date.now(); save();
+    recordRecent("bm", it.url);
+  };
+  setHighlighted(node.querySelector(".host"), hostOf(it.url), q);
+  node.querySelector(".tags").replaceChildren(...(it.tags || []).map((tg) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "#" + tg; b.title = t("Show only #{tag}", { tag: tg });
+    styleTag(b, tg);
+    b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (!state.selecting) toggleTag(tg); };
+    return b;
+  }));
+  const u = new URL(it.url);
+  let path = u.pathname + u.search;
+  try { path = decodeURI(path); } catch {}
+  path = path.replace(/\/$/, "");
+  const pathEl = node.querySelector(".path");
+  setHighlighted(pathEl, path, q);
+  pathEl.hidden = !path;
+  node.querySelector(".fname").textContent = "📁 " + folderName(it.folderId);
+  const added = node.querySelector(".added");
+  if (it.createdAt) {
+    const d = new Date(it.createdAt);
+    added.dateTime = d.toISOString();
+    added.textContent = d.toLocaleDateString(locale, { year: "numeric", month: "numeric", day: "numeric" });
+    added.title = t("Added: {date}", { date: d.toLocaleString(locale) });
+  }
+  node.classList.toggle("has-note", noteKeys.has(urlKey(it.url)));
+  const cc = okColor(it.color) || firstTagColor(it.tags);
+  node.classList.toggle("colored", !!cc);
+  if (cc) node.style.setProperty("--cc", cc);
+  node.querySelector('[data-act="note"]').onclick = () => {
+    location.href = `/notes?bookmark=${encodeURIComponent(it.url)}&title=${encodeURIComponent(it.title)}`;
+  };
+  node.querySelector('[data-act="edit"]').onclick = () => openEdit(it);
+  node.querySelector('[data-act="delete"]').onclick = () => deleteItems([it.id]);
+
+  // Selection: click a card in selection mode, or Ctrl / ⌘ + click
+  node.addEventListener("click", (e) => {
+    if (e.target.closest(".actions")) return;
+    if (!state.selecting && !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    if (!state.selecting) setSelecting(true);
+    state.selected.has(it.id) ? state.selected.delete(it.id) : state.selected.add(it.id);
+    node.classList.toggle("selected", state.selected.has(it.id));
+    updateBulkBar();
+  }, true);
+
+  node.ondragstart = (e) => {
+    e.dataTransfer.setData(DT_ITEM, it.id);
+    e.dataTransfer.effectAllowed = "move";
+    node.classList.add("dragging");
+  };
+  node.ondragend = () => node.classList.remove("dragging");
+  node.ondragover = (e) => { if (e.dataTransfer.types.includes(DT_ITEM)) { e.preventDefault(); node.classList.add("drop-before"); } };
+  node.ondragleave = () => node.classList.remove("drop-before");
+  node.ondrop = (e) => {
+    node.classList.remove("drop-before");
+    const id = e.dataTransfer.getData(DT_ITEM);
+    if (!id || id === it.id) return;           // dragged in from outside or dropped on itself: ignore
+    e.preventDefault();
+    const from = db.items.findIndex((x) => x.id === id);
+    if (from < 0) return;
+    const rec = recordMove([id]);
+    const [moved] = db.items.splice(from, 1);
+    const crossed = moved.folderId !== it.folderId;
+    moved.folderId = it.folderId;               // dropped on a card in another folder = move to that folder too
+    db.items.splice(db.items.findIndex((x) => x.id === it.id), 0, moved); // dropped before the target
+    save(); render();
+    pushMove(rec, crossed ? t("Moved “{title}” to “{folder}”", { title: moved.title, folder: folderName(it.folderId) }) : t("Moved “{title}”", { title: moved.title }));
+  };
+  return node;
+}
+
+let visibleIds = [];
+// Bookmarks that have a note: a note whose frontmatter has a matching `url: …` counts
+let noteKeys = new Set();
+async function loadNoteKeys() {
+  try {
+    const j = await (await fetch("/api/notes?content=1", { cache: "no-store" })).json();
+    const keys = new Set();
+    for (const n of j.notes ?? []) {
+      const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(n.text || "")?.[1];
+      const u = fm && /^url:\s*["']?([^"'\r\n]+)/m.exec(fm)?.[1];
+      const safe = u && safeUrl(u.trim());
+      if (safe) keys.add(urlKey(safe));
+    }
+    const changed = keys.size !== noteKeys.size || [...keys].some((k) => !noteKeys.has(k));
+    noteKeys = keys;
+    if (changed && db) render();
+  } catch {}
+}
+addEventListener("focus", loadNoteKeys);
+function render() {
+  renderFolders();
+  const box = $("#bookmarks");
+  box.className = "bookmarks " + state.view + (state.selecting ? " selecting" : "");
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === state.view)));
+  renderTags();
+  const q = state.q.trim().toLowerCase();
+  const hq = splitQuery(q).words[0] || "";                // highlight uses the first word
+  const groups = state.folderId === "ALL" ? db.folders : db.folders.filter((f) => f.id === state.folderId);
+  const sections = [];
+  visibleIds = [];
+  for (const f of groups) {
+    const items = db.items.filter((it) => it.folderId === f.id && matches(it, q));
+    if (!items.length) continue;
+    visibleIds.push(...items.map((it) => it.id));
+    const sec = document.createElement("section");
+    sec.className = "section";
+    if (state.folderId === "ALL") { const h = document.createElement("h3"); h.textContent = f.name; sec.append(h); }
+    const cards = document.createElement("div");
+    cards.className = "cards";
+    cards.append(...items.map((it) => createCard(it, hq)));
+    sec.append(cards);
+    sections.push(sec);
+  }
+  if (!sections.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = q || state.tags.length ? t("No matching bookmarks") : t("No bookmarks here yet. Paste a URL above to add one");
+    sections.push(p);
+  }
+  box.replaceChildren(...sections);
+  updateBulkBar();
+}
+
+// ───────── Multi-select ─────────
+function setSelecting(on) {
+  state.selecting = on;
+  if (!on) state.selected.clear();
+  $("#selectBtn").setAttribute("aria-pressed", String(on));
+  render();
+}
+function updateBulkBar() {
+  const n = [...state.selected].filter((id) => db.items.some((x) => x.id === id)).length;
+  $("#bulkBar").hidden = !state.selecting;
+  if (state.selecting) {
+    const sel = $("#bulkFolder"), keep = sel.value;
+    fillFolderSelect(sel, keep || (state.folderId !== "ALL" ? state.folderId : null));
+  }
+  $("#bulkCount").textContent = n ? t("{n} selected", { n }) : t("Click bookmarks to select");
+  $("#bulkMoveBtn").disabled = $("#bulkDeleteBtn").disabled = $("#bulkTagBtn").disabled = !n;
+  const allSel = visibleIds.length && visibleIds.every((id) => state.selected.has(id));
+  $("#bulkAllBtn").textContent = allSel ? t("Deselect all") : t("Select all (shown)");
+}
+$("#selectBtn").onclick = () => setSelecting(!state.selecting);
+$("#bulkDoneBtn").onclick = () => setSelecting(false);
+$("#bulkAllBtn").onclick = () => {
+  const allSel = visibleIds.every((id) => state.selected.has(id));
+  visibleIds.forEach((id) => allSel ? state.selected.delete(id) : state.selected.add(id));
+  render();
+};
+$("#bulkMoveBtn").onclick = () => moveItems([...state.selected], $("#bulkFolder").value);
+$("#bulkTagBtn").onclick = async () => {
+  const ids = new Set(state.selected);
+  const items = db.items.filter((x) => ids.has(x.id));
+  if (!items.length) return;
+  const { action, value } = await ask({ heading: t("Add tags to {n} bookmarks", { n: items.length }), text: t("Add several at once, separated by spaces, e.g. #TIA #PRD"), input: "" });
+  const tags = parseTags(value);
+  if (action !== "ok" || !tags.length) return;
+  const undo = snapshot();
+  for (const it of items) it.tags = parseTags([...(it.tags || []), ...tags]);
+  save(); render();
+  toast(t("Tagged {n} bookmarks", { n: items.length }), undo);
+};
+$("#bulkDeleteBtn").onclick = async () => {
+  const ids = [...state.selected];
+  const { action } = await ask({ heading: t("Delete {n} bookmarks?", { n: ids.length }), text: t("You can click \"Undo\" for a few seconds after deleting."), okText: t("Delete"), danger: true });
+  if (action === "ok") { deleteItems(ids); state.selected.clear(); render(); }
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.selecting && !document.querySelector("dialog[open]")) setSelecting(false);
+});
+
+function moveItems(ids, folderId) {
+  const set = new Set(ids);
+  const items = db.items.filter((x) => set.has(x.id) && x.folderId !== folderId);
+  if (!items.length) return;
+  const rec = recordMove(items.map((x) => x.id));
+  items.forEach((x) => { x.folderId = folderId; });
+  state.selected.clear();
+  save(); render();
+  pushMove(rec, t("Moved {n} bookmarks to \"{folder}\"", { n: items.length, folder: folderName(folderId) }));
+}
+function deleteItems(ids) {
+  const set = new Set(ids);
+  const gone = db.items.filter((x) => set.has(x.id));
+  if (!gone.length) return;
+  const undo = snapshot();
+  db.items = db.items.filter((x) => !set.has(x.id));
+  save(); render();
+  toast(gone.length === 1 ? t("Deleted \"{title}\"", { title: gone[0].title }) : t("Deleted {n} bookmarks", { n: gone.length }), undo);
+}
+
+// ───────── Dialogs ─────────
+function fillFolderSelect(sel, selectedId) {
+  sel.replaceChildren(...db.folders.map((f) => {
+    const o = document.createElement("option");
+    o.value = f.id; o.textContent = f.name; o.selected = f.id === selectedId;
+    return o;
+  }));
+}
+
+/** General dialog: replaces alert / prompt / confirm */
+function ask({ heading, text, input, okText = t("OK"), danger = false, extra }) {
+  const dlg = $("#promptDialog");
+  $("#promptHeading").textContent = heading;
+  $("#promptText").hidden = !text; $("#promptText").textContent = text ?? "";
+  $("#promptLabel").hidden = input === undefined;
+  const field = dlg.querySelector('input[name="value"]');
+  field.value = input ?? ""; field.required = input !== undefined;
+  const mk = (label, value, cls) => { const b = document.createElement("button"); b.value = value; b.textContent = label; if (cls) b.className = cls; if (value === "cancel") b.formNoValidate = true; return b; };
+  $("#promptMenu").replaceChildren(mk(t("Cancel"), "cancel"), ...(extra ? [mk(extra.text, extra.value)] : []), mk(okText, "ok", danger ? "primary danger" : "primary"));
+  dlg.returnValue = "";
+  dlg.showModal();
+  if (input !== undefined) field.select();
+  return new Promise((res) => dlg.addEventListener("close", () => res({ action: dlg.returnValue || "cancel", value: field.value.trim() }), { once: true }));
+}
+
+// ───────── Get a site's title and icon (through the local service) ─────────
+async function fetchMeta(url) {
+  try {
+    const r = await fetch(`/api/meta?url=${encodeURIComponent(url)}`, { headers: { "x-mybookmarks": "1" }, signal: AbortSignal.timeout(25000) });
+    const j = await r.json();
+    if (!j.ok) return null;
+    let icon = safeIcon(j.icon);
+    if (icon && !(await canRender(icon))) icon = null;   // drop icons the browser cannot display
+    return { title: typeof j.title === "string" ? j.title.trim().slice(0, 300) : null, icon };
+  } catch { return null; }
+}
+/** Check whether the browser can really display this icon */
+function canRender(src) {
+  return new Promise((res) => {
+    const img = new Image();
+    const timer = setTimeout(() => res(false), 5000);
+    img.onload = () => { clearTimeout(timer); res(img.naturalWidth > 0); };
+    img.onerror = () => { clearTimeout(timer); res(false); };
+    img.referrerPolicy = "no-referrer";
+    img.src = src;
+  });
+}
+
+let editing = null;
+const editIcon = $("#editIcon");
+function setEditIcon(src, url) { const fb = letterIcon(url); editIcon.onerror = () => { editIcon.onerror = null; editIcon.src = fb; }; editIcon.src = src || fb; }
+
+/** Fetch the title and icon inside the dialog; a title the user has edited is not overwritten (unless force) */
+async function fillFromSite(force = false) {
+  const f = $("#editForm");
+  const ed = editing;
+  const url = safeUrl(f.elements.url.value);
+  if (!ed || !url) return;
+  const titleBefore = f.elements.title.value;
+  $("#fetchStatus").textContent = t("Fetching site info…");
+  $("#fetchMetaBtn").disabled = true;
+  const meta = await fetchMeta(url);
+  $("#fetchMetaBtn").disabled = false;
+  if (editing !== ed) return;                       // the dialog was closed or switched in the meantime
+  if (!meta) { $("#fetchStatus").textContent = t("Couldn't fetch (site needs login or is unreachable)"); return; }
+  if (meta.title && (force || f.elements.title.value === titleBefore && titleBefore === ed.autoTitle)) {
+    f.elements.title.value = meta.title;
+    ed.autoTitle = meta.title;
+  }
+  if (meta.icon) { ed.icon = meta.icon; ed.iconFor = url; setEditIcon(meta.icon, url); }
+  $("#fetchStatus").textContent = meta.title || meta.icon ? "" : t("Site provides no title or icon");
+}
+$("#fetchMetaBtn").onclick = () => fillFromSite(true);
+
+/** Update the icon only: get the site's own icon through the local service, keep the current one if that fails; takes effect on "Save" */
+async function refreshIcon() {
+  const f = $("#editForm");
+  const ed = editing;
+  const url = safeUrl(f.elements.url.value);
+  if (!ed) return;
+  if (!url) { $("#fetchStatus").textContent = t("Invalid URL"); return; }
+  const btn = $("#refreshIconBtn");
+  btn.disabled = true;
+  $("#fetchStatus").textContent = t("Fetching icon…");
+  const meta = await fetchMeta(url);
+  btn.disabled = false;
+  if (editing !== ed) return;
+  if (!meta?.icon) { $("#fetchStatus").textContent = t("Could not get the site icon (the site needs sign-in or is unreachable). Keeping the current one"); return; }
+  ed.icon = meta.icon; ed.iconFor = url;
+  setEditIcon(meta.icon, url);
+  $("#fetchStatus").textContent = t("Updated (site icon). Click Save to apply");
+}
+$("#refreshIconBtn").onclick = refreshIcon;
+editIcon.onclick = refreshIcon;
+
+/** Colour in the edit dialog: click a colour = choose it; "Follow tag" = not set */
+function renderColorRow() {
+  const row = $("#colorRow");
+  if (!COLORS.length) { row.parentElement.hidden = true; return; }
+  const cur = editing?.color || null;
+  const mk = (c) => { const b = document.createElement("button"); b.type = "button"; b.title = c; b.style.background = c; b.setAttribute("aria-pressed", String(cur === c)); b.onclick = () => { editing.color = c; renderColorRow(); }; return b; };
+  const none = document.createElement("button"); none.type = "button"; none.className = "none"; none.textContent = t("Use tag colour"); none.setAttribute("aria-pressed", String(!cur));
+  none.onclick = () => { editing.color = null; renderColorRow(); };
+  const custom = document.createElement("input"); custom.type = "color"; custom.title = t("Custom colour"); custom.value = cur || "#3b82f6";
+  custom.onchange = () => { editing.color = okColor(custom.value); renderColorRow(); };
+  row.replaceChildren(none, ...COLORS.map(mk), custom);
+}
+function openEdit(it, isNew = false) {
+  editing = { it, isNew, autoTitle: isNew ? it.title : null, icon: null, iconFor: null };
+  const f = $("#editForm");
+  $("#editHeading").textContent = isNew ? t("Add bookmark") : t("Edit bookmark");
+  f.elements.title.value = it.title;
+  f.elements.url.value = it.url;
+  fillFolderSelect(f.elements.folderId, it.folderId);
+  f.elements.tags.value = (it.tags || []).map((x) => "#" + x).join(" ");
+  editing.color = okColor(it.color);
+  renderColorRow();
+  setEditIcon(it.icon, it.url);
+  $("#fetchStatus").textContent = "";
+  $("#editDialog").showModal();
+  f.elements.title.select();
+  if (isNew) fillFromSite();
+}
+$("#editDialog").addEventListener("close", () => {
+  const dlg = $("#editDialog");
+  if (dlg.returnValue !== "ok" || !editing) { editing = null; return; }
+  const f = $("#editForm");
+  const url = safeUrl(f.elements.url.value);
+  const ed = editing; editing = null;
+  if (!url) { toast(t("Invalid URL (only http / https)")); return; }
+  const { it, isNew } = ed;
+  const dup = findDup(url, it.id);
+  if (dup) { toast(t("Already exists: \"{title}\" ({folder})", { title: dup.title, folder: folderName(dup.folderId) })); return; }
+  if (ed.icon && ed.iconFor === url) it.icon = ed.icon;   // icon fetched from the site
+  else if (url !== it.url) delete it.icon;                // URL changed: the old icon no longer applies, show a letter icon
+  const newFolder = f.elements.folderId.value;
+  const rec = !isNew && it.folderId !== newFolder ? recordMove([it.id]) : null;
+  Object.assign(it, { title: f.elements.title.value.trim() || hostOf(url), url, folderId: f.elements.folderId.value });
+  const tags = parseTags(f.elements.tags.value);
+  if (tags.length) it.tags = tags; else delete it.tags;
+  if (okColor(ed.color)) it.color = okColor(ed.color); else delete it.color;
+  if (isNew) db.items.push(it);
+  save(); render();
+  if (rec) pushMove(rec, t("Moved “{title}” to “{folder}”", { title: it.title, folder: folderName(newFolder) }));
+});
+
+// ───────── Toast + undo ─────────
+let undoFn = null, toastTimer;
+function toast(msg, undo) {
+  undoFn = undo ?? null;
+  $("#toastText").textContent = msg;
+  $("#toastUndo").hidden = !undo;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("#toast").classList.remove("show"); undoFn = null; }, 6000);
+}
+$("#toastUndo").onclick = () => { undoFn?.(); undoFn = null; $("#toast").classList.remove("show"); };
+function snapshot() { const copy = structuredClone(db); return () => { db = copy; save(); render(); }; }
+
+// ───────── Undo a move: restores only the folder and order of the moved bookmarks, without overwriting later changes ─────────
+const moveHistory = [];                             // the last 30 moves; Ctrl+Z undoes them one by one
+function recordMove(ids) {
+  const set = new Set(ids);
+  return { folderOf: db.items.filter((x) => set.has(x.id)).map((x) => [x.id, x.folderId]), order: db.items.map((x) => x.id), forder: db.folders.map((f) => f.id) };
+}
+function pushMove(rec, msg) {
+  moveHistory.push(rec);
+  if (moveHistory.length > 30) moveHistory.shift();
+  toast(msg + t(" (Ctrl+Z also undoes)"), () => undoMove(rec));
+}
+/** Put items back in the old order; items added since stay where they are */
+function reorderLike(list, order) {
+  const pos = new Map(order.map((id, i) => [id, i]));
+  const known = list.filter((x) => pos.has(x.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+  let k = 0;
+  return list.map((x) => (pos.has(x.id) ? known[k++] : x));
+}
+function undoMove(rec) {
+  const i = moveHistory.indexOf(rec);
+  if (i < 0) return;
+  moveHistory.splice(i, 1);
+  const byId = new Map(db.items.map((x) => [x.id, x])), folderIds = new Set(db.folders.map((f) => f.id));
+  for (const [id, fid] of rec.folderOf) { const it = byId.get(id); if (it && folderIds.has(fid)) it.folderId = fid; }
+  db.items = reorderLike(db.items, rec.order);
+  db.folders = reorderLike(db.folders, rec.forder);
+  save(); render();
+  toast(moveHistory.length ? t("Move undone (press Ctrl+Z again, {n} more)", { n: moveHistory.length }) : t("Move undone"));
+}
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || !moveHistory.length) return;
+  e.preventDefault();
+  undoMove(moveHistory.at(-1));
+});
+
+// ───────── Actions ─────────
+$("#addForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const url = safeUrl($("#urlInput").value);
+  if (!url) { toast(t("Invalid URL (only http / https)")); return; }
+  const dup = findDup(url);
+  if (dup) { toast(t("Already exists: \"{title}\" ({folder})", { title: dup.title, folder: folderName(dup.folderId) })); return; }
+  const folderId = state.folderId !== "ALL" ? state.folderId : uncategorized().id;
+  openEdit({ id: uid(), title: hostOf(url), url, folderId, createdAt: Date.now() }, true);
+  $("#urlInput").value = "";
+});
+
+// Refresh icons in bulk (icons only, titles untouched), at most 4 at a time
+$("#refreshIconsBtn").onclick = async () => {
+  $("#moreMenu").hidePopover();
+  const btn = $("#refreshIconsBtn");
+  const items = [...db.items], total = items.length;
+  const undo = snapshot();
+  let done = 0, changed = 0;
+  btn.disabled = true;
+  setSaveState("saving");
+  $("#status").textContent = `🔄 icon 0/${total}`;
+  const next = async () => {
+    for (let it; (it = items.shift()); ) {
+      const meta = await fetchMeta(it.url);
+      // No site icon could be fetched and the current one cannot be displayed (e.g. a broken one was stored) → remove it and show a letter icon
+      const broken = !meta?.icon && it.icon && !(await canRender(it.icon));
+      if ((meta?.icon && meta.icon !== it.icon) || broken) {
+        const live = db.items.find((x) => x.id === it.id);   // may have been deleted in the meantime
+        if (live) { if (meta?.icon) live.icon = meta.icon; else delete live.icon; changed++; }
+      }
+      $("#status").textContent = `🔄 icon ${++done}/${total}`;
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, next));
+  btn.disabled = false;
+  if (changed) render();
+  await save();
+  toast(t("Updated {n} icons", { n: changed }), changed ? undo : undefined);
+};
+
+$("#addFolderBtn").onclick = async () => {
+  const { action, value } = await ask({ heading: t("New folder"), input: "" });
+  if (action !== "ok" || !value) return;
+  if (value === "All" || db.folders.some((f) => f.name === value)) { toast(t("A folder with that name already exists")); return; }
+  const f = { id: uid(), name: value };
+  db.folders.push(f);
+  state.folderId = f.id;
+  save(); render();
+};
+$("#renameFolderBtn").onclick = async () => {
+  const f = db.folders.find((x) => x.id === state.folderId);
+  if (!f) return;
+  const { action, value } = await ask({ heading: t("Rename folder"), input: f.name });
+  if (action !== "ok" || !value || value === f.name) return;
+  if (value === "All" || db.folders.some((x) => x.name === value)) { toast(t("A folder with that name already exists")); return; }
+  f.name = value;
+  save(); render();
+};
+$("#deleteFolderBtn").onclick = async () => {
+  const f = db.folders.find((x) => x.id === state.folderId);
+  if (!f) return;
+  const n = db.items.filter((x) => x.folderId === f.id).length;
+  const { action } = await ask({ heading: t("Delete \"{name}\"?", { name: f.name }), text: n ? t("Its {n} bookmarks will be moved to \"{folder}\".", { n, folder: UNCATEGORIZED }) : t("This folder is empty."), okText: t("Delete"), danger: true });
+  if (action !== "ok") return;
+  const undo = snapshot();
+  db.folders = db.folders.filter((x) => x.id !== f.id);
+  if (n) { const u = uncategorized(); db.items.forEach((x) => { if (x.folderId === f.id) x.folderId = u.id; }); }
+  state.folderId = "ALL";
+  save(); render();
+  toast(t("Deleted folder \"{name}\"", { name: f.name }), undo);
+};
+
+document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => {
+  state.view = b.dataset.view; localStorage.setItem("bm.view", state.view); render();
+});
+$("#searchInput").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !e.target.closest("input,select,textarea,dialog")) { e.preventDefault(); $("#searchInput").focus(); }
+});
+
+// Export / Import
+$("#exportBtn").onclick = () => { $("#moreMenu").hidePopover(); downloadJson(db, "bookmarks.json"); };
+$("#importBtn").onclick = () => { $("#moreMenu").hidePopover(); $("#importFile").click(); };
+$("#importFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";                         // allow choosing the same file again
+  if (!file) return;
+  let incoming;
+  try { incoming = normalize(JSON.parse(await file.text())); }
+  catch (err) { toast(t("Couldn't read \"{file}\": {error}", { file: file.name, error: err.message })); return; }
+  const { action } = await ask({
+    heading: t("Import \"{file}\"", { file: file.name }),
+    text: t("The file has {items} bookmarks and {folders} folders. Merge keeps your existing bookmarks (same URLs are skipped); Replace removes all existing bookmarks.", { items: incoming.items.length, folders: incoming.folders.length }),
+    okText: t("Merge"), extra: { text: t("Replace"), value: "replace" },
+  });
+  if (action === "cancel") return;
+  const undo = snapshot();
+  db = action === "replace" ? incoming : mergeInto(db, incoming);
+  state.folderId = "ALL";
+  save(); render();
+  toast(action === "replace" ? t("All bookmarks replaced") : t("Merged"), undo);
+});
+const mergeInto = (base, extra) =>
+  normalize({ version: 2, foldersOrdered: true, folders: [...base.folders, ...extra.folders], items: [...base.items, ...extra.items] });
+
+// ───────── Start ─────────
+translateDom();
+translateDom($("#cardTpl").content);                // content inside <template> is not covered by the scan above
+initPalette();
+$(".appnav").append(langPicker());
+let needsUpgrade = false;
+try {
+  const raw = await loadFromServer();
+  db = normalize(raw);
+  needsUpgrade = JSON.stringify(db) !== JSON.stringify(raw);
+  const dropped = (raw.items?.length ?? 0) - db.items.length;
+  if (dropped > 0) setTimeout(() => toast(t("Merged {n} duplicate URLs (e.g. http vs https, or trailing /). The old file was backed up to backups", { n: dropped })), 300);
+} catch (e) {
+  document.body.replaceChildren(Object.assign(document.createElement("div"), { className: "notice" }));
+  $(".notice").append(Object.assign(document.createElement("div"), { textContent: t("Couldn't load bookmarks: {error}. Make sure the local service is running, then refresh.", { error: e.message }) }));
+  throw e;
+}
+setSaveState("saved");
+await loadTagColors();
+render();
+loadNoteKeys();
+
+// One-off: bookmarks stored in the browser from when this URL was used before; ask whether to merge them into bookmarks.json
+if (!(await idbGet("movedToFile"))) {
+  const old = await idbGet("db");
+  let extra = 0;
+  try { if (old?.items) { const keys = new Set(db.items.map((x) => urlKey(x.url))); extra = old.items.filter((x) => safeUrl(x.url) && !keys.has(urlKey(safeUrl(x.url)))).length; } } catch {}
+  if (extra) {
+    const { action } = await ask({
+      heading: t("Found old bookmarks in this browser"),
+      text: t("This browser has {n} saved bookmarks that aren't in bookmarks.json. Merge them in? (You'll only be asked once)", { n: extra }),
+      okText: t("Merge"),
+    });
+    if (action === "ok") { db = mergeInto(db, normalize(old)); save(); render(); toast(t("Merged {n} old bookmarks", { n: extra })); }
+  }
+  await idbSet("movedToFile", true);
+}
+// write back to the file only when the format was upgraded (e.g. foldersOrdered added, duplicates merged)
+if (needsUpgrade) save();
+</script>
+</body>
+</html>

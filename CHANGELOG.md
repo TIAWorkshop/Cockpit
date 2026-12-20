@@ -1,0 +1,43 @@
+# Changelog
+
+Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
+
+## v0.26.1
+
+First public release.
+
+Cockpit is a lightweight, local-only start page for your workday: bookmarks, notes, tasks and a timeline in one place. It runs as a tiny Node.js service on your own computer (`127.0.0.1` only). There is no build step, no `npm install` and no cloud account: your data stays as ordinary files on your disk.
+
+### What's included
+
+- **Home** (`/home`): today's tasks (overdue, due today, in progress, starting within 7 days), recently opened items, tag filter, quick note into today's note.
+- **Bookmarks** (`/`): folders with drag & drop, list / grid view, tags and tag filter, colours per bookmark or per tag, site title and icon fetching, multi-select move / tag / delete with undo, import / export JSON.
+- **Notes** (`/notes`): Markdown notes stored as plain `.md` files, live preview, `[[wiki links]]`, `#tags`, image and document attachments, Mermaid diagrams, link graph, daily note, trash with restore.
+- **Timeline** (`/timeline`): Gantt-style view of all tasks, grouped, with day / week / month scale, done filter, tag filter and custom group order.
+- **Ctrl+K** on every page: one search box across bookmarks, tasks and notes.
+- **Languages**: English (default) and Cantonese (zh-HK). Choose in the language picker; the choice is remembered.
+
+### Privacy & security
+
+- The service listens on `127.0.0.1` only and rejects requests from other websites.
+- Nothing is sent to a third party. Site titles and icons are fetched by the local service directly from the site itself; when no icon can be fetched, a letter icon is generated locally.
+- Every page has a Content-Security-Policy. Third-party code (CodeMirror 6, Mermaid 12) is vendored, with no CDN.
+- **There is no sign-in.** Other programs and other Windows users on the same computer can reach the service. Use it only on a computer that you alone use.
+
+### Requirements
+
+- Windows (the start and auto-start scripts are `.cmd` / `.ps1`; the service itself is plain Node.js)
+- [Node.js](https://nodejs.org) LTS (tested on v24)
+
+### Install
+
+1. Download the ZIP below (or `git clone`) into a permanent folder.
+2. Double-click `install-autostart.cmd` to start the service now and at every sign-in, or `start-bookmarks.cmd` to start it once.
+3. Open <http://127.0.0.1:8790/home>.
+
+Full guide: [INSTALL.txt](INSTALL.txt) (English) · [安裝說明.txt](安裝說明.txt) (中文)
+
+### Known limits
+
+- Windows only for the launch scripts.
+- Single user, no sign-in, no sync between computers.

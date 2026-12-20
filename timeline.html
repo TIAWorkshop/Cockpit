@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Local connections only; no external resources needed -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Timeline · Cockpit</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#fff; --side:#2f3542; --side-fg:#f1f2f6; --side-hover:#57606f;
+  --accent:#3b82f6; --accent-soft:#3b82f61f; --fg:#1f2328; --muted:#6b7280; --border:#e5e7eb; --danger:#dc2626; --warn:#d97706;
+  --weekend:#00000008; --today:#ef4444; --bar:#3b82f6; --bar-open:#f59e0b;
+  font-family:system-ui,"Segoe UI","Noto Sans HK",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#16181d; --panel:#22252c; --side:#101216; --side-hover:#2c313a; --fg:#e6e8eb; --muted:#9aa1ab; --border:#333842; --weekend:#ffffff0a}
+}
+*{box-sizing:border-box}
+html,body{height:100%; margin:0}
+body{display:grid; grid-template-rows:40px auto auto 1fr; background:var(--bg); color:var(--fg)}
+button,input,select{font:inherit; color:inherit}
+.topnav{height:40px; display:flex; align-items:center; gap:4px; padding:0 12px; background:var(--side); color:var(--side-fg); border-bottom:1px solid #0003}
+.topnav a{color:inherit; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:.9em; opacity:.8}
+.topnav a:hover{background:var(--side-hover); opacity:1}
+.topnav a[aria-current="page"]{background:var(--accent); color:#fff; opacity:1}
+.topnav .lang-picker{margin-left:auto; background:transparent; color:inherit; border:1px solid #ffffff40; border-radius:6px; padding:3px 6px; font-size:.85em}
+.topnav .lang-picker option{color:#000}
+
+.bar-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--border)}
+.bar-top h1{font-size:1.05em; margin:0 8px 0 0}
+.bar-top .muted{color:var(--muted); font-size:.85em}
+.seg{display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden}
+.seg button{border:0; background:none; padding:4px 12px; cursor:pointer; font-size:.88em}
+.seg button[aria-pressed="true"]{background:var(--accent); color:#fff}
+.btn{border:1px solid var(--border); background:var(--panel); border-radius:8px; padding:4px 12px; cursor:pointer; font-size:.88em}
+.btn:hover{background:var(--accent-soft)}
+#q{border:1px solid var(--border); border-radius:8px; padding:4px 10px; background:var(--panel); min-width:180px}
+#tagSel{border:1px solid var(--border); border-radius:8px; padding:4px 8px; background:var(--panel); color:inherit; font:inherit; max-width:180px}
+#tagSel.on{border-color:var(--accent); background:var(--accent); color:#fff}
+.ro{margin-left:auto; font-size:.8em; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:2px 10px}
+
+/* Gantt chart: one scroll area; the left column and the header stick in place */
+#wrap{overflow:auto; min-height:0; position:relative; background:var(--panel)}
+.gantt{position:relative; width:max-content; min-width:100%}
+.ghead{position:sticky; top:0; z-index:5; display:flex; background:var(--panel); border-bottom:1px solid var(--border)}
+.left{position:sticky; left:0; z-index:4; width:var(--lw); flex:none; background:var(--panel); border-right:1px solid var(--border)}
+.ghead .left{z-index:6; display:grid; grid-template-columns:1fr 88px 88px; align-items:end; gap:6px; padding:6px 10px; font-size:.8em; color:var(--muted); font-weight:600}
+.scale{position:relative; flex:none; height:48px}
+.scale .m{position:absolute; top:0; height:24px; line-height:24px; padding-left:6px; font-size:.8em; font-weight:600; border-left:1px solid var(--border); white-space:nowrap; overflow:hidden}
+.scale .d{position:absolute; top:24px; height:24px; line-height:24px; text-align:center; font-size:.72em; color:var(--muted); border-left:1px solid var(--border)}
+.scale .d.we{color:var(--danger); opacity:.75}
+.scale .d.today{background:var(--today); color:#fff; border-radius:4px; opacity:1}
+.body{position:relative}
+.grid{position:absolute; top:0; bottom:0; pointer-events:none}
+.grid .we{position:absolute; top:0; bottom:0; background:var(--weekend)}
+.grid .wk{position:absolute; top:0; bottom:0; border-left:1px solid var(--border)}
+.grid .today{position:absolute; top:0; bottom:0; width:2px; background:var(--today); opacity:.8}
+.row{display:flex; min-height:48px; border-bottom:1px solid var(--border)}
+.row:hover .left,.row:hover{background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.row .left{display:grid; grid-template-columns:1fr 88px 88px; align-items:center; gap:6px; padding:6px 10px; font-size:.86em}
+.row .name{min-width:0}
+.row .name a{color:inherit; text-decoration:none; font-weight:600; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .name a:hover{color:var(--accent); text-decoration:underline}
+.row .name .sub{display:block; font-size:.82em; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .dt{font-variant-numeric:tabular-nums; color:var(--muted); font-size:.92em}
+.row .dt.none{color:var(--warn); font-weight:600}
+.track{position:relative; flex:none}
+.gbar{position:absolute; bottom:9px; height:20px; border-radius:5px; background:var(--bar); color:#fff; font-size:.75em; line-height:20px; padding:0 8px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:0 1px 2px #0002}
+.gbar.past{opacity:.55}
+.gbar.open{background:linear-gradient(90deg, var(--bar-open) 0 75%, color-mix(in srgb,var(--bar-open) 25%,transparent)); border-radius:5px 0 0 5px}
+.flag{position:absolute; top:3px; font-size:.7em; font-weight:700; color:var(--warn); white-space:nowrap}
+/* Group header row (like a summary row in MS Project) */
+.row.grp{min-height:38px; background:color-mix(in srgb,var(--fg) 4%,var(--panel))}
+.row.grp .left{background:color-mix(in srgb,var(--fg) 4%,var(--panel)); font-weight:700}
+.row.grp .gname{display:flex; align-items:center; gap:6px; cursor:pointer; min-width:0; user-select:none}
+.row.grp .gname .chev{width:14px; flex:none; font-size:1.2em; line-height:1; color:var(--muted)}
+.row.grp .gname .t{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row.grp .gname .n{font-weight:400; color:var(--muted); font-size:.85em; flex:none}
+.row.task .left .name{padding-left:20px}
+.sumbar{position:absolute; bottom:12px; height:8px; background:var(--fg); opacity:.75; border-radius:1px}
+.sumbar::before,.sumbar::after{content:""; position:absolute; bottom:-6px; border:6px solid transparent; border-top-color:var(--fg)}
+.sumbar::before{left:-1px; border-left-color:var(--fg)} .sumbar::after{right:-1px; border-right-color:var(--fg)}
+.sumbar.open{background:linear-gradient(90deg,var(--fg) 0 80%,transparent)} .sumbar.open::after{display:none}
+.gbar.done{background:#16a34a}
+.row[draggable="true"]{cursor:grab}
+.row.dragging{opacity:.4}
+.row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.row.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.row.task.is-done .name a{color:var(--muted); text-decoration:line-through}
+dialog{border:1px solid var(--border); border-radius:12px; background:var(--panel); color:var(--fg); padding:16px 18px; width:min(440px,92vw)}
+dialog::backdrop{background:#0006}
+dialog h3{margin:0 0 6px} dialog .muted{color:var(--muted); font-size:.82em; margin:0 0 10px}
+#orderList{list-style:none; margin:0; padding:0; max-height:55vh; overflow:auto; display:grid; gap:4px}
+#orderList li{display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--bg); cursor:grab}
+#orderList li.dragging{opacity:.4}
+#orderList li .t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#orderList li button{border:1px solid var(--border); background:var(--panel); border-radius:6px; padding:1px 8px; cursor:pointer}
+#orderList li button:disabled{opacity:.3; cursor:default}
+dialog menu{display:flex; gap:8px; margin:12px 0 0; padding:0}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+.empty{padding:40px; text-align:center; color:var(--muted)}
+.warnbox{margin:10px 16px; padding:8px 12px; border:1px solid var(--warn); border-radius:8px; color:var(--warn); font-size:.85em; background:color-mix(in srgb,var(--warn) 8%,transparent)}
+#tip{position:fixed; z-index:20; max-width:360px; background:var(--side); color:var(--side-fg); padding:8px 10px; border-radius:8px; font-size:.82em; line-height:1.5;
+  pointer-events:none; white-space:pre-wrap; box-shadow:0 6px 20px #0004}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Switch page">
+  <a href="/home">🏠 Home</a>
+  <a href="/">🔖 Bookmarks</a>
+  <a href="/notes">📝 Notes</a>
+  <a href="/timeline" aria-current="page">📊 Timeline</a>
+</nav>
+<div class="bar-top">
+  <h1>📊 Task timeline</h1>
+  <span class="seg" role="group" aria-label="Scale">
+    <button type="button" data-ppd="36">Day</button>
+    <button type="button" data-ppd="14">Week</button>
+    <button type="button" data-ppd="5">Month</button>
+  </span>
+  <span class="seg" role="group" aria-label="Status">
+    <button type="button" data-done="all">All</button>
+    <button type="button" data-done="open">Open</button>
+    <button type="button" data-done="done">Done</button>
+  </span>
+  <button type="button" class="btn" id="todayBtn">Go to today</button>
+  <button type="button" class="btn" id="orderBtn" title="Set the display order of groups">⚙ Group order</button>
+  <select id="tagSel" aria-label="Tag filter" title="Filter by tag"></select>
+  <input id="q" type="search" placeholder="Filter by task name / folder / #tag" aria-label="Filter">
+  <span class="muted" id="count"></span>
+  <span class="ro" title="This page never changes tasks. To edit dates or status, click a task name to open it in Notes.">🔒 Read-only</span>
+</div>
+<div id="warn"></div>
+<div id="wrap"></div>
+<div id="tip" hidden></div>
+<dialog id="orderDlg" aria-labelledby="orderH">
+  <h3 id="orderH">⚙ Group order</h3>
+  <p class="muted">Use ↑ ↓ or drag to reorder. New groups you haven't ordered go after these, by start date; “No group” is always last.</p>
+  <ol id="orderList"></ol>
+  <menu>
+    <button type="button" class="btn" id="orderReset" title="Clear the custom order">Sort by start date</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn" id="orderCancel">Cancel</button>
+    <button type="button" class="btn primary" id="orderSave">Save</button>
+  </menu>
+</dialog>
+
+<script type="module">
+import { t as tt, tErr, locale, translateDom, langPicker } from "/i18n.js";   // on this page t usually means task, so the translate function is tt
+const { initPalette, noteTags, fmTags, tagsMatch } = await import("/shared.js").catch((e) => { console.warn("shared.js", e); return ({
+  parseTags: (s) => [...new Set(String(Array.isArray(s) ? s.join(" ") : s ?? "").replace(/^\s*\[|\]\s*$/g, "").split(/[\s,]+/).map((x) => x.replace(/^#+/, "").replace(/^["']|["']$/g, "")).filter(Boolean))].slice(0, 20),
+  tagsMatch: (tags, want, prefix = false) => want.every((w) => (tags || []).some((x) => (prefix ? x.toLowerCase().startsWith(w.toLowerCase()) : x.toLowerCase() === w.toLowerCase()))),
+  recordRecent: () => {}, renameRecent: () => {}, initPalette: () => {}, noteTags: () => [], fmTags: () => [],
+}); });   // still works if it cannot load
+const $ = (s, r = document) => r.querySelector(s);
+translateDom();
+initPalette();
+document.querySelector(".topnav").append(langPicker());
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  el.append(...kids.flat().filter((x) => x != null && x !== false));
+  return el;
+}
+
+// ── Read tasks (frontmatter: type: task, start, end, description) ──
+const FM_RE = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+function frontmatter(text) {
+  const m = FM_RE.exec(text), out = {};
+  if (!m) return out;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = /^([^\s:#][^:]*):\s*(.*)$/.exec(line);
+    if (!kv) continue;
+    let v = kv[2].trim();
+    if (v.startsWith('"')) { try { v = JSON.parse(v); } catch { v = v.replace(/^"|"$/g, ""); } }
+    else v = v.replace(/^'|'$/g, "");
+    out[kv[1].trim().toLowerCase()] = v;
+  }
+  return out;
+}
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const dayNo = (s) => {
+  const m = DATE_RE.exec(s || ""); if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  // Dates that do not exist, like 2026-13-01 or 2026-02-30, are invalid (do not let them roll over into the next month)
+  if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+  return d.getTime() / 864e5;
+};
+const fromDay = (n) => new Date(n * 864e5);                       // UTC
+const now = new Date(), TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5;
+const fmt = (n) => { const d = fromDay(n); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`; };
+const baseName = (p) => p.split("/").pop().replace(/\.md$/i, "");
+const folderOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+
+let tasks = [], bad = [];
+let ppd = Number(localStorage.getItem("tl.ppd")) || 14;
+const collapsed = new Set((() => { try { return JSON.parse(localStorage.getItem("tl.collapsed") || "[]"); } catch { return []; } })());
+const NO_GROUP = "未分組";                            // internal key (do not translate); shown() is used for display  i18n-ok
+const shown = (g) => (g === NO_GROUP ? tt("No group") : g);
+let doneFilter = localStorage.getItem("tl.done") || "all";
+let groupOrder = [];                                  // custom group order (stored in settings.json)
+let settings = {};
+async function loadSettings() {
+  try { const j = await (await fetch("/api/settings", { cache: "no-store" })).json(); settings = j.data || {}; } catch { settings = {}; }
+  groupOrder = Array.isArray(settings.timeline?.groupOrder) ? settings.timeline.groupOrder.filter((x) => typeof x === "string") : [];
+  const to = settings.timeline?.taskOrder;
+  taskOrder = to && typeof to === "object" && !Array.isArray(to) ? to : {};
+}
+let taskOrder = {};                                   // order of tasks within each group (set by dragging)
+const taskRank = (g, t) => { const i = (taskOrder[g] || []).indexOf(t.path); return i < 0 ? 1e9 : i; };
+async function saveSettings(patch) {
+  // read the latest first, then merge, so the Notes page's settings are not overwritten
+  try { const j = await (await fetch("/api/settings", { cache: "no-store" })).json(); settings = j.data || settings; } catch {}
+  const data = { ...settings, timeline: { ...(settings.timeline || {}), ...patch } };
+  const r = await fetch("/api/settings", { method: "PUT", headers: { "content-type": "application/json", "x-mybookmarks": "1" }, body: JSON.stringify({ data }) });
+  if (!r.ok) throw new Error(tt("Couldn't save ({status})", { status: r.status }));
+  settings = data;
+}
+async function saveOrder(order) {
+  await saveSettings({ groupOrder: order });
+  groupOrder = order;
+}
+
+async function load() {
+  const r = await fetch("/api/notes?content=1", { cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error(tErr(j) ?? tt("Local service responded {status}", { status: r.status }));
+  tasks = []; bad = [];
+  for (const n of j.notes) {
+    const fm = frontmatter(n.text || "");
+    if ((fm.type || "").toLowerCase() !== "task") continue;
+    const s = dayNo(fm.start), e = dayNo(fm.end);
+    if (s == null) { bad.push(n.path); continue; }
+    tasks.push({ path: n.path, name: baseName(n.path), folder: folderOf(n.path), group: String(fm.group || "").trim(), done: /^(true|yes|1)$/i.test(String(fm.completed || "").trim()), start: s, end: e != null && e >= s ? e : null, desc: fm.description || "", tags: fmTags(fm), anyTags: noteTags(n.text || "") });
+  }
+  fillTagSel();
+  tasks.sort((a, b) => a.start - b.start || (a.end ?? Infinity) - (b.end ?? Infinity) || a.name.localeCompare(b.name, "zh-Hant"));
+}
+
+/** Tag menu: uses the tags of all tasks */
+function fillTagSel() {
+  const sel = $("#tagSel"), keep = sel.value || localStorage.getItem("tl.tag") || "";
+  const count = new Map(), label = new Map();
+  for (const t of tasks) for (const g of t.tags) { const k = g.toLowerCase(); count.set(k, (count.get(k) || 0) + 1); if (!label.has(k)) label.set(k, g); }
+  const opt = (v, text) => { const o = document.createElement("option"); o.value = v; o.textContent = text; return o; };
+  sel.replaceChildren(opt("", tt("🏷 All tags")), ...[...count].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => opt(label.get(k), `#${label.get(k)} (${n})`)));
+  sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
+  sel.hidden = !count.size;
+  sel.classList.toggle("on", !!sel.value);
+}
+function render() {
+  document.querySelectorAll("[data-ppd]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.ppd === ppd)));
+  const words = [], qtags = [];
+  for (const w of $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean)) (w.startsWith("#") && w.length > 1 ? qtags.push(w.slice(1)) : words.push(w));
+  const q = words.join(" ");
+  const tagSel = $("#tagSel").value;
+  document.querySelectorAll("[data-done]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.done === doneFilter)));
+  const list = tasks.filter((t) => (!q || t.path.toLowerCase().includes(q) || t.group.toLowerCase().includes(q))
+    && (!tagSel || tagsMatch(t.anyTags, [tagSel])) && tagsMatch(t.anyTags, qtags, true)
+    && (doneFilter === "all" || (doneFilter === "done") === t.done));
+  const open = list.filter((t) => t.end == null).length;
+  const nDone = list.filter((t) => t.done).length;
+  $("#count").textContent = tt("{n} tasks", { n: list.length }) + (doneFilter === "all" && nDone ? tt(", {n} done", { n: nDone }) : "") + (open ? tt(" ({n} without an end date)", { n: open }) : "");
+  const wrap = $("#wrap");
+  const keepX = wrap.scrollLeft;
+  if (!tasks.length) {
+    $("#warn").replaceChildren(...[badBox()].filter(Boolean));
+    wrap.replaceChildren(h("div", { class: "empty", text: bad.length ? "" : tt("No tasks yet. Click “＋ Task” in Notes to create one and it will show up here.") }));
+    return;
+  }
+  // Range: 3 days before the earliest start → 21 days after the latest end / today; a bar with no end date runs to the end
+  const lastEnd = Math.max(TODAY, ...tasks.map((t) => t.end ?? t.start));
+  const d0 = Math.min(TODAY, ...tasks.map((t) => t.start)) - 3;
+  const LW = 360;
+  const d1 = Math.max(lastEnd + 21, d0 + Math.ceil((wrap.clientWidth - LW) / ppd));   // fill at least the screen
+  const days = d1 - d0 + 1, W = days * ppd;
+  const x = (d) => (d - d0) * ppd;
+
+  // Header: months and days
+  const scale = h("div", { class: "scale", style: `width:${W}px` });
+  for (let d = d0; d <= d1;) {
+    const dt = fromDay(d), y = dt.getUTCFullYear(), m = dt.getUTCMonth();
+    const next = Math.min(Date.UTC(y, m + 1, 1) / 864e5, d1 + 1);
+    scale.append(h("div", { class: "m", style: `left:${x(d)}px; width:${(next - d) * ppd}px`, text: new Intl.DateTimeFormat(locale, (next - d) * ppd >= 90 ? { year: "numeric", month: "short", timeZone: "UTC" } : { month: "short", timeZone: "UTC" }).format(dt) }));
+    d = next;
+  }
+  const grid = h("div", { class: "grid", style: `left:${LW}px; width:${W}px` });
+  for (let d = d0; d <= d1; d++) {
+    const wd = fromDay(d).getUTCDay(), we = wd === 0 || wd === 6;
+    if (we && ppd >= 14) grid.append(h("div", { class: "we", style: `left:${x(d)}px; width:${ppd}px` }));
+    if (wd === 1 && ppd < 36) grid.append(h("div", { class: "wk", style: `left:${x(d)}px` }));
+    if (ppd >= 36) scale.append(h("div", { class: "d" + (we ? " we" : "") + (d === TODAY ? " today" : ""), style: `left:${x(d)}px; width:${ppd}px`, text: String(fromDay(d).getUTCDate()) }));
+    else if (ppd >= 14 && d === TODAY) scale.append(h("div", { class: "d today", style: `left:${x(d)}px; width:${ppd}px`, text: String(fromDay(d).getUTCDate()) }));
+    else if (ppd >= 14 && wd === 1) scale.append(h("div", { class: "d", style: `left:${x(d)}px; width:${7 * ppd}px; text-align:left; padding-left:3px`, text: `${fromDay(d).getUTCMonth() + 1}/${fromDay(d).getUTCDate()}` }));
+  }
+  grid.append(h("div", { class: "today", style: `left:${x(TODAY) + ppd / 2 - 1}px`, title: tt("Today") }));
+
+  const head = h("div", { class: "ghead" },
+    h("div", { class: "left" }, h("span", { text: "Task" }), h("span", { text: tt("Start") }), h("span", { text: tt("End") })), scale);
+  // Grouped by group: the first row of each is the group name and a summary bar; groups are sorted by earliest start date, with "Ungrouped" last
+  const groups = new Map();
+  for (const t of list) { const k = t.group || NO_GROUP; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+  const named = [...groups.keys()].some((k) => k !== NO_GROUP);
+  for (const [k, ts] of groups) ts.sort((a, b) => taskRank(k, a) - taskRank(k, b));     // dragged order first, the rest by date
+  lastGroups = groups;
+  const rank = (g) => { const i = groupOrder.indexOf(g); return g === NO_GROUP ? 2e9 : i >= 0 ? i : 1e9; };   // custom order → the rest by date → ungrouped
+  const order = [...groups.entries()].sort(([a, x], [b, y]) => rank(a) - rank(b) || Math.min(...x.map((t) => t.start)) - Math.min(...y.map((t) => t.start)) || a.localeCompare(b, "zh-Hant"));
+  const groupRow = (name, ts) => {
+    const gs = Math.min(...ts.map((t) => t.start)), open = ts.some((t) => t.end == null), ge = open ? null : Math.max(...ts.map((t) => t.end));
+    const closed = collapsed.has(name);
+    const endX = ge != null ? x(ge + 1) : W;
+    const sum = h("div", { class: "sumbar" + (open ? " open" : ""), style: `left:${x(gs)}px; width:${Math.max(ppd, endX - x(gs))}px` });
+    const tip = tt("{name} ({n} tasks)", { name: shown(name), n: ts.length }) + `\n${fmt(gs)} → ${ge != null ? fmt(ge) : tt("No end date")}` + (ge != null ? tt(" ({n} days)", { n: ge - gs + 1 }) : "");
+    sum.addEventListener("mousemove", (e) => showTip(e, tip)); sum.addEventListener("mouseleave", hideTip);
+    const gname = h("div", { class: "gname", title: closed ? tt("Click to expand") : tt("Click to collapse"), role: "button", tabindex: "0", "aria-expanded": String(!closed) },
+      h("span", { class: "chev", text: closed ? "▸" : "▾" }), h("span", { class: "t", text: (name === NO_GROUP ? "" : "📁 ") + shown(name) }), h("span", { class: "n", text: `(${ts.length})` }));
+    const toggle = () => { closed ? collapsed.delete(name) : collapsed.add(name); localStorage.setItem("tl.collapsed", JSON.stringify([...collapsed])); render(); };
+    gname.onclick = toggle;
+    gname.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+    return h("div", { class: "row grp" },
+      h("div", { class: "left" }, gname, h("span", { class: "dt", text: fmt(gs) }), h("span", { class: "dt" + (ge == null ? " none" : ""), text: ge != null ? fmt(ge) : tt("None") })),
+      h("div", { class: "track", style: `width:${W}px` }, sum));
+  };
+  const rows = named ? order.flatMap(([name, ts]) => [groupRow(name, ts), ...(collapsed.has(name) ? [] : ts.map(taskRow))]) : (groups.get(NO_GROUP) || []).map(taskRow);
+  const body = h("div", { class: "body" }, grid, ...rows);
+  function taskRow(t) {
+    const endX = t.end != null ? x(t.end + 1) : W;                 // no end date: runs to the end
+    const past = t.end != null && t.end < TODAY;
+    const bar = h("div", { class: "gbar" + (t.done ? " done" : t.end == null ? " open" : "") + (past && !t.done ? " past" : ""), style: `left:${x(t.start)}px; width:${Math.max(ppd, endX - x(t.start))}px`, text: (t.done ? "✓ " : "") + t.name });
+    const track = h("div", { class: "track", style: `width:${W}px` },
+      t.end == null && !t.done ? h("div", { class: "flag", style: `left:${x(t.start)}px`, text: tt("⚠ No end date") }) : null, bar);
+    const tip = `${t.done ? tt("✅ Done: ") : ""}${t.name}${t.folder ? `（${t.folder}）` : ""}\n${fmt(t.start)} → ${t.end != null ? fmt(t.end) : tt("No end date")}` +   // (folder) keeps its brackets  i18n-ok
+      (t.end != null ? tt(" ({n} days)", { n: t.end - t.start + 1 }) : "") + (t.desc ? `\n\n${t.desc}` : "");
+    bar.addEventListener("mousemove", (e) => showTip(e, tip));
+    bar.addEventListener("mouseleave", hideTip);
+    const row = h("div", { class: "row" + (named ? " task" : "") + (t.done ? " is-done" : ""), draggable: "true", "data-path": t.path, "data-group": t.group || NO_GROUP, title: tt("Drag up or down to reorder") },
+      h("div", { class: "left" },
+        h("div", { class: "name" }, h("a", { href: "/notes?path=" + encodeURIComponent(t.path), title: tt("Open in Notes (to edit dates / content)"), text: (t.done ? "✅ " : "📌 ") + t.name }),
+          t.desc || t.folder ? h("span", { class: "sub", text: t.desc ? t.desc.split("\n")[0] : t.folder }) : null),
+        h("span", { class: "dt", text: fmt(t.start) }),
+        h("span", { class: "dt" + (t.end == null ? " none" : ""), text: t.end != null ? fmt(t.end) : tt("None") })),
+      track);
+    return row;
+  }
+  const g = h("div", { class: "gantt", style: `--lw:${LW}px` }, head, body);
+  $("#warn").replaceChildren(...[badBox()].filter(Boolean));
+  wrap.replaceChildren(g);
+  wrap.dataset.d0 = d0;
+  if (!render.didScroll) { render.didScroll = true; scrollToToday(); } else wrap.scrollLeft = keepX;
+}
+function badBox() {
+  if (!bad.length) return null;
+  return h("div", { class: "warnbox" }, tt("⚠ {n} task(s) have no valid start date, so they aren't shown: ", { n: bad.length }),
+    ...bad.map((p, i) => [i ? tt(", ") : "", h("a", { href: "/notes?path=" + encodeURIComponent(p), text: baseName(p) })]));
+}
+function scrollToToday() {
+  const wrap = $("#wrap"), d0 = Number(wrap.dataset.d0);
+  if (Number.isNaN(d0)) return;
+  wrap.scrollLeft = Math.max(0, (TODAY - d0) * ppd - (wrap.clientWidth - 360) / 3);
+}
+function showTip(e, text) {
+  const t = $("#tip"); t.textContent = text; t.hidden = false;
+  const w = t.offsetWidth, hgt = t.offsetHeight;
+  t.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px";
+  t.style.top = (e.clientY + 16 + hgt > innerHeight ? e.clientY - hgt - 10 : e.clientY + 16) + "px";
+}
+function hideTip() { $("#tip").hidden = true; }
+
+document.querySelectorAll("[data-ppd]").forEach((b) => (b.onclick = () => {
+  const wrap = $("#wrap"), d0 = Number(wrap.dataset.d0), centerDay = d0 + (wrap.scrollLeft + (wrap.clientWidth - 360) / 2) / ppd;
+  ppd = +b.dataset.ppd; localStorage.setItem("tl.ppd", ppd);
+  render();
+  wrap.scrollLeft = Math.max(0, (centerDay - Number(wrap.dataset.d0)) * ppd - (wrap.clientWidth - 360) / 2);
+}));
+$("#todayBtn").onclick = scrollToToday;
+
+// ── Drag tasks up and down to reorder (within the same group only; changes the display order, not the task) ──
+let lastGroups = new Map(), dragTask = null;
+const wrapEl = $("#wrap");
+const clearMarks = () => wrapEl.querySelectorAll(".drop-before,.drop-after,.dragging").forEach((r) => r.classList.remove("drop-before", "drop-after", "dragging"));
+const isAfter = (row, e) => { const b = row.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; };
+wrapEl.addEventListener("dragstart", (e) => {
+  const row = e.target.closest?.(".row[data-path]"); if (!row) return;
+  dragTask = { path: row.dataset.path, group: row.dataset.group };
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", row.dataset.path);
+  row.classList.add("dragging"); hideTip();
+});
+wrapEl.addEventListener("dragend", () => { dragTask = null; clearMarks(); });
+wrapEl.addEventListener("dragover", (e) => {
+  const row = e.target.closest(".row[data-path]");
+  if (!dragTask || !row || row.dataset.group !== dragTask.group) return;
+  e.preventDefault();
+  wrapEl.querySelectorAll(".drop-before,.drop-after").forEach((r) => r.classList.remove("drop-before", "drop-after"));
+  if (row.dataset.path !== dragTask.path) row.classList.add(isAfter(row, e) ? "drop-after" : "drop-before");
+});
+wrapEl.addEventListener("drop", async (e) => {
+  const row = e.target.closest(".row[data-path]");
+  if (!dragTask || !row || row.dataset.group !== dragTask.group || row.dataset.path === dragTask.path) return;
+  e.preventDefault();
+  const g = dragTask.group, from = dragTask.path;
+  const list = (lastGroups.get(g) || []).map((t) => t.path).filter((p) => p !== from);
+  const i = list.indexOf(row.dataset.path);
+  list.splice(i + (isAfter(row, e) ? 1 : 0), 0, from);
+  taskOrder = { ...taskOrder, [g]: list };
+  clearMarks(); render();
+  try { await saveSettings({ taskOrder }); } catch (err) { alertBox(err.message); }
+});
+document.querySelectorAll("[data-done]").forEach((b) => (b.onclick = () => { doneFilter = b.dataset.done; localStorage.setItem("tl.done", doneFilter); render(); }));
+
+// ── Group order settings ──
+function openOrder() {
+  const all = [...new Set(tasks.map((t) => t.group).filter(Boolean))];
+  const first = (g) => Math.min(...tasks.filter((t) => t.group === g).map((t) => t.start));
+  all.sort((a, b) => { const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b); return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || first(a) - first(b) || a.localeCompare(b, "zh-Hant"); });
+  if (!all.length) { alertBox(tt("No groups yet. Fill in “Group” on a task in Notes and it will appear here.")); return; }
+  drawOrder(all);
+  $("#orderDlg").showModal();
+}
+function drawOrder(list) {
+  const ol = $("#orderList");
+  ol.replaceChildren(...list.map((g, i) => {
+    const li = h("li", { draggable: "true", "data-g": g },
+      h("span", { class: "t", text: "📁 " + g }),
+      h("button", { type: "button", title: tt("Move up"), "aria-label": tt("Move {name} up", { name: g }), text: "↑", disabled: i === 0 ? "" : null, onclick: () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; drawOrder(list); } }),
+      h("button", { type: "button", title: tt("Move down"), "aria-label": tt("Move {name} down", { name: g }), text: "↓", disabled: i === list.length - 1 ? "" : null, onclick: () => { [list[i + 1], list[i]] = [list[i], list[i + 1]]; drawOrder(list); } }));
+    li.addEventListener("dragstart", (e) => { li.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", g); });
+    li.addEventListener("dragend", () => li.classList.remove("dragging"));
+    li.addEventListener("dragover", (e) => e.preventDefault());
+    li.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const from = list.indexOf(e.dataTransfer.getData("text/plain")), to = list.indexOf(g);
+      if (from < 0 || from === to) return;
+      list.splice(to, 0, ...list.splice(from, 1)); drawOrder(list);
+    });
+    return li;
+  }));
+  ol.dataset.order = JSON.stringify(list);
+}
+function alertBox(msg) { const t = $("#count"); const old = t.textContent; t.textContent = msg; setTimeout(() => (t.textContent = old), 4000); }
+$("#orderBtn").onclick = openOrder;
+$("#orderCancel").onclick = () => $("#orderDlg").close();
+$("#orderReset").onclick = async () => { try { await saveOrder([]); $("#orderDlg").close(); render(); } catch (e) { alertBox(e.message); } };
+$("#orderSave").onclick = async () => {
+  try { await saveOrder(JSON.parse($("#orderList").dataset.order || "[]")); $("#orderDlg").close(); render(); }
+  catch (e) { alertBox(e.message); }
+};
+$("#q").addEventListener("input", render);
+$("#tagSel").addEventListener("change", (e) => { localStorage.setItem("tl.tag", e.target.value); e.target.classList.toggle("on", !!e.target.value); render(); });
+
+async function refresh() {
+  try { await Promise.all([load(), loadSettings()]); render(); }
+  catch (e) { $("#wrap").replaceChildren(h("div", { class: "empty", text: tt("Couldn't load tasks: {msg}. Make sure the Cockpit local service is running.", { msg: e.message }) })); }
+}
+addEventListener("focus", refresh);
+await refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# ── 個人資料：一律唔上 GitHub ──
+/notes/
+/bookmarks.json
+/settings.json
+/backups/
+/exports/
+/logs/
+*.tmp
+
+# ── 工作報告、AI 規矩（有本機路徑同公司資料）──
+MyBookmarks*.md
+CLAUDE.md
+.claude/
