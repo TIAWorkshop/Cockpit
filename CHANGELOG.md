@@ -2,7 +2,7 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
-## Unreleased
+## v0.26.4
 
 - **New folder layout.** Program files are now in `app/` and the start / stop / auto-start scripts in `scripts/`, so the top level holds only documents and your data. Data files have not moved. **When updating from v0.26.3 or earlier, follow "Upgrading from v0.26.3 or earlier" in the install guide**: run `scripts\install-autostart.cmd` again, and after a ZIP update delete the old program files left at the top level.
 - The install guide moved to the `InstallGuide` folder, one file per language (`en.md`, `zh-HK.md`, `zh-TW.md`), with a new Traditional Chinese (Taiwan) version. It replaces `INSTALL.txt` and `安裝說明.txt`.
