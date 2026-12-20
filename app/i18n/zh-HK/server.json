@@ -35,5 +35,6 @@
   "invalid_url": "網址唔啱（只接受 http / https）",
   "invalid_language_code": "語言代碼唔啱",
   "language_not_found": "搵唔到呢個語言",
-  "language_exists": "已經有呢個代碼嘅語言"
+  "language_exists": "已經有呢個代碼嘅語言",
+  "language_conflict": "呢個語言喺其他地方改咗"
 }

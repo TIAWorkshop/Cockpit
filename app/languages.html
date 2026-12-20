@@ -168,7 +168,7 @@ dialog .btns{display:flex; justify-content:flex-end; gap:8px; margin-top:14px}
 <div id="toast" role="status"></div>
 
 <script type="module">
-import { t, tErr, lang, translateDom, langPicker } from "/i18n.js";
+import { t, tErr, lang, translateDom, langPicker, setLangs } from "/i18n.js";
 import { initPalette } from "/shared.js";
 const $ = (s) => document.querySelector(s);
 translateDom();
@@ -199,7 +199,7 @@ function ask(heading, text, yes) {
 async function api(method, path, body) {
   const r = await fetch(path, { method, cache: "no-store", headers: { "x-mybookmarks": "1", ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.ok === false) throw new Error(tErr(j) || t("Local service responded {status}", { status: r.status }));
+  if (!r.ok || j.ok === false) throw Object.assign(new Error(tErr(j) || t("Local service responded {status}", { status: r.status })), { code: j.code });
   return j;
 }
 
@@ -211,19 +211,23 @@ const SECTION = {
   timeline: t("Timeline page"), languages: t("Languages page"), server: t("Error messages of the local service"),
 };
 const placeholdersOf = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");   // Mermaid samples (texts starting with ```) use { } as diagram syntax and are not checked
-const tagsOf = (s) => [...s.matchAll(/<\/?[a-zA-Z][^>]*>/g)].map((m) => m[0]).sort().join("");
+const TAG = /<\/?[a-zA-Z][^>]*>/g;
+const tagsOf = (s) => [...s.matchAll(TAG)].map((m) => m[0]).sort().join("");
+const strayLt = (s) => s.replace(TAG, "").includes("<");   // a "<" that is not one of the tags, such as a tag left open
+const MAX_LEN = 4000;
 /** Why a translation cannot be saved, or "" when it is fine */
 function problemOf(row, v) {
   if (!v.trim()) return "";
+  if (v.length > MAX_LEN) return t("This text is too long ({n} characters at most)", { n: MAX_LEN });
   const src = row.file === "server" ? "" : row.key;
   if (!src.startsWith("```") && placeholdersOf(src) !== placeholdersOf(v)) return placeholdersOf(src) ? t("Keep the {placeholders} exactly as in the English text") : t("This text has no {placeholders}");
-  if (tagsOf(src) !== tagsOf(v)) return tagsOf(src) ? t("Keep the <tags> exactly as in the English text") : t("This text cannot contain <tags>");
+  if (tagsOf(src) !== tagsOf(v) || strayLt(v)) return tagsOf(src) ? t("Keep the <tags> exactly as in the English text") : t("This text cannot contain <tags>");
   return "";
 }
 
 // ── State ──
 let langs = [];        // [{ code, name, builtin, changed }]
-let cur = null;        // the language being edited: { code, name, builtin, rows: [{ file, key, source, base, value }] }
+let cur = null;        // the language being edited: { code, name, builtin, rev, rows: [{ file, key, source, base, value, touched }] }; touched = changed here and not saved yet
 const counts = new Map();   // code → { done, total }, for the progress bars
 
 function rowsOf(j) {
@@ -238,8 +242,11 @@ const isDone = (r) => !!r.value.trim() && !problemOf(r, r.value);
 const isMine = (r) => !!r.value.trim() && r.value !== r.base;
 const countOf = (rows) => ({ done: rows.filter(isDone).length, total: rows.length });
 
+/** The picker at the top right lists the languages as they are now */
+function refreshPicker() { setLangs(langs); document.querySelector(".lang-picker").replaceWith(langPicker()); }
 async function loadLangs() {
   langs = (await api("GET", "/api/langs")).langs;
+  refreshPicker();
   await Promise.all(langs.map(async (l) => { try { counts.set(l.code, countOf(rowsOf(await api("GET", "/api/lang?code=" + encodeURIComponent(l.code))))); } catch {} }));
   renderList();
 }
@@ -258,11 +265,12 @@ function renderList() {
       h("span", { class: "meta", text: t("The text the program is written in; it cannot be changed here") })));
 }
 
+const NOT_SAVED = () => toast(t("The last change is not saved yet, so this was not done. Make sure the local service is running, then try again."));
 async function openLang(code) {
-  await saveNow();
+  if (!(await saveNow())) { NOT_SAVED(); return; }   // switching now would throw the unsaved change away
   let j;
   try { j = await api("GET", "/api/lang?code=" + encodeURIComponent(code)); } catch (e) { toast(t("Couldn't open the language: {err}", { err: e.message })); return; }
-  cur = { code: j.code, name: j.name, builtin: j.builtin, rows: rowsOf(j) };
+  cur = { code: j.code, name: j.name, builtin: j.builtin, rev: j.rev, rows: rowsOf(j) };
   $("#emptyCard").hidden = true; $("#editor").hidden = false;
   $("#nameIn").value = cur.name; $("#nameIn").disabled = cur.builtin;
   $("#codeTag").textContent = cur.code;
@@ -312,7 +320,7 @@ function rowEl(r) {
     err.hidden = !p; err.textContent = p;
     undo.hidden = !(cur.builtin && r.value !== r.base);
   };
-  const change = () => { r.value = ta.value; paint(); renderHead(); renderListSoon(); queueSave(); };
+  const change = () => { r.value = ta.value; r.touched = true; paint(); renderHead(); renderListSoon(); queueSave(); };
   ta.addEventListener("input", change);
   // an emptied text of a built-in language goes back to the built-in text (there is nothing else to show)
   ta.addEventListener("blur", () => { if (cur.builtin && !ta.value.trim() && r.base) { ta.value = r.base; change(); } });
@@ -325,34 +333,65 @@ let filterTimer;
 $("#q").addEventListener("input", () => { clearTimeout(filterTimer); filterTimer = setTimeout(renderRows, 150); });
 $("#show").addEventListener("change", renderRows);
 $("#section").addEventListener("change", renderRows);
-$("#nameIn").addEventListener("input", () => { if (!cur || cur.builtin) return; cur.name = $("#nameIn").value; queueSave(); });
+$("#nameIn").addEventListener("input", () => { if (!cur || cur.builtin) return; cur.name = $("#nameIn").value; cur.nameTouched = true; queueSave(); });
 
 // ── Saving: everything of this language that is the user's own, a moment after the last change ──
 let dirty = false, saving = null, saveTimer;
 function setState(s) { $("#saveState").textContent = s === "saving" ? t("🟡 Saving…") : s === "saved" ? t("🟢 Saved") : s === "error" ? t("🔴 Not saved") : ""; }
 function queueSave() { dirty = true; setState("saving"); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 600); }
 const mineOf = (rows) => { const m = {}; for (const r of rows) if (isMine(r) && !problemOf(r, r.value)) (m[r.file] ??= {})[r.key] = r.value; return m; };
-async function saveNow() {
+/** Another tab or window saved this language after this page read it: read it again and put this page's unsaved changes on top */
+async function takeInOtherChanges(what) {
+  const j = await api("GET", "/api/lang?code=" + encodeURIComponent(what.code));
+  const id = (r) => r.file + "\n" + r.key, here = new Map(what.rows.filter((r) => r.touched).map((r) => [id(r), r.value]));
+  what.rows = rowsOf(j).map((r) => (here.has(id(r)) ? { ...r, value: here.get(id(r)), touched: true } : r));
+  what.rev = j.rev;
+  if (!what.nameTouched) what.name = j.name;
+  if (cur === what) { $("#nameIn").value = what.name; renderHead(); renderRows(); }
+  toast(t("This language was also changed in another tab or window. Those changes are shown here now."));
+}
+/** Saves if there is something to save. Returns whether everything is saved now. quiet: no message when it fails (the retries) */
+async function saveNow(quiet = false) {
   clearTimeout(saveTimer);
-  if (saving) await saving;
-  if (!dirty || !cur) return;
-  dirty = false;
+  if (saving) await saving.catch(() => {});
+  if (!dirty || !cur) return !dirty;
   const what = cur;
   saving = (async () => {
-    try {
-      await api("PUT", "/api/lang", { code: what.code, name: what.name.trim() || what.code, mine: mineOf(what.rows) });
-      const l = langs.find((x) => x.code === what.code);
-      if (l) { l.changed = !what.builtin || what.rows.some(isMine); if (!what.builtin) l.name = what.name.trim() || what.code; }
-      if (!dirty) setState("saved");
-      renderListSoon();
-    } catch (e) { dirty = true; setState("error"); toast(t("Couldn't save: {err}", { err: e.message })); }
+    for (let tries = 0; tries < 3 && dirty; tries++) {
+      dirty = false;
+      const sent = what.rows.filter((r) => r.touched).map((r) => [r, r.value]), sentName = what.name;
+      try {
+        const r = await api("PUT", "/api/lang", { code: what.code, name: what.name.trim() || what.code, mine: mineOf(what.rows), baseRev: what.rev });
+        what.rev = r.rev;
+        for (const [row, v] of sent) if (row.value === v) row.touched = false;
+        if (what.name === sentName) what.nameTouched = false;
+        const l = langs.find((x) => x.code === what.code), name = what.name.trim() || what.code;
+        if (l) { l.changed = !what.builtin || what.rows.some(isMine); if (!what.builtin && l.name !== name) { l.name = name; refreshPicker(); } }
+        // the page checks the same rules as the service, so nothing should be refused; if something is, do not call it saved
+        if (r.refused) { setState("error"); toast(t("{n} texts were not saved: the local service refused them.", { n: r.refused })); }
+        else if (!dirty) setState("saved");
+        renderListSoon();
+      } catch (e) {
+        dirty = true;
+        if (e.code === "language_conflict" && tries < 2) {
+          try { await takeInOtherChanges(what); continue; } catch (e2) { e = e2; }
+        }
+        setState("error");
+        if (!quiet) toast(t("Couldn't save: {err}", { err: e.message }));
+        break;
+      }
+    }
   })();
-  await saving; saving = null;
+  try { await saving; } finally { saving = null; }
+  return !dirty;
 }
 addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+// a save that failed is tried again when the window gets the focus and every 15 seconds, like on the other pages
+addEventListener("focus", () => { if (dirty && !saving) saveNow(true); });
+setInterval(() => { if (dirty && !saving && $("#saveState").textContent === t("🔴 Not saved")) saveNow(true); }, 15000);
 
 // ── Use / export / reset / delete ──
-$("#useBtn").onclick = async () => { await saveNow(); try { localStorage.setItem("mb.lang", cur.code); } catch {} location.reload(); };
+$("#useBtn").onclick = async () => { if (!(await saveNow())) { NOT_SAVED(); return; } try { localStorage.setItem("mb.lang", cur.code); } catch {} location.reload(); };
 function download(name, obj) {
   const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" })), download: name });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -368,6 +407,7 @@ $("#resetBtn").onclick = async () => {
     : await ask(t("Delete “{name}”?", { name: cur.name }), t("The language is removed from the list. Its files are moved to the languages/.trash folder."), t("Delete"));
   if (!ok) return;
   clearTimeout(saveTimer); dirty = false;
+  if (saving) await saving.catch(() => {});   // a save still on its way would bring back what is being removed
   const code = cur.code, builtin = cur.builtin;
   try { await api("DELETE", "/api/lang?code=" + encodeURIComponent(code)); } catch (e) { toast(t("Couldn't remove: {err}", { err: e.message })); return; }
   if (!builtin && lang === code) { try { localStorage.removeItem("mb.lang"); } catch {} location.href = "/languages"; return; }
@@ -395,14 +435,15 @@ $("#addForm").addEventListener("submit", async (e) => {
   if (code === "en") return fail(t("English is the text the program is written in; it needs no language pack"));
   if (langs.some((l) => l.code.toLowerCase() === code.toLowerCase())) return fail(t("That language is already in the list"));
   if (!name) return fail(t("Give the language a name"));
+  let added;
   try {
     let mine = {};
     if (from) mine = mineOf(rowsOf(await api("GET", "/api/lang?code=" + encodeURIComponent(from))).map((r) => ({ ...r, base: "" })));
-    await api("PUT", "/api/lang", { code, name, mine, isNew: true });
+    added = (await api("PUT", "/api/lang", { code, name, mine, isNew: true })).code;
   } catch (err) { return fail(err.message); }
   $("#addDialog").close();
   await loadLangs();
-  await openLang(code);
+  await openLang(added);
   toast(t("Added “{name}”. It is in the language list at the top right now.", { name }));
 });
 
@@ -415,19 +456,19 @@ $("#importFile").addEventListener("change", async (e) => {
   try { j = JSON.parse(await file.text()); } catch { j = null; }
   if (!j || j.cockpitLanguage !== 1 || typeof j.code !== "string" || !LANG_RE.test(j.code) || j.code === "en" || !j.files || typeof j.files !== "object") { toast(t("“{file}” is not a language file exported from Cockpit", { file: file.name })); return; }
   const n = FILES.reduce((a, f) => a + (j.files[f] && typeof j.files[f] === "object" ? Object.keys(j.files[f]).length : 0), 0);
-  const have = langs.find((l) => l.code === j.code), name = String(j.name || j.code).slice(0, 60);
-  const ok = await ask(t("Import “{name}” ({code})?", { name: have?.name || name, code: j.code }),
+  const have = langs.find((l) => l.code.toLowerCase() === j.code.toLowerCase()), code = have?.code || j.code, name = String(j.name || j.code).slice(0, 60);
+  const ok = await ask(t("Import “{name}” ({code})?", { name: have?.name || name, code }),
     have ? t("It has {n} translations. They replace your translations of the same English texts in this language.", { n }) : t("It has {n} translations and will be added as a new language.", { n }), t("Import"));
   if (!ok) return;
-  await saveNow();
+  if (!(await saveNow())) { NOT_SAVED(); return; }
   try {
-    let mine = {};
-    if (have) mine = mineOf(rowsOf(await api("GET", "/api/lang?code=" + encodeURIComponent(j.code))));
+    let mine = {}, baseRev;
+    if (have) { const now = await api("GET", "/api/lang?code=" + encodeURIComponent(code)); mine = mineOf(rowsOf(now)); baseRev = now.rev; }
     for (const f of FILES) if (j.files[f] && typeof j.files[f] === "object") mine[f] = { ...(mine[f] || {}), ...j.files[f] };
-    const r = await api("PUT", "/api/lang", { code: j.code, name: have && !have.builtin ? have.name : name, mine });
+    const r = await api("PUT", "/api/lang", { code, name: have && !have.builtin ? have.name : name, mine, baseRev });
     cur = null;
     await loadLangs();
-    await openLang(j.code);
+    await openLang(r.code);
     toast(r.refused ? t("Imported. {n} texts were left out because they do not keep the placeholders or tags of the English text.", { n: r.refused }) : t("Imported"));
   } catch (err) { toast(t("Couldn't import: {err}", { err: err.message })); }
 });

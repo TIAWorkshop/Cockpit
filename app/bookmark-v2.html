@@ -900,13 +900,30 @@ async function fetchMeta(url) {
  *  Returns the original when it is already small, cannot be read, or shrinking would not save at least 20 % (so doing it again changes nothing) */
 const ICON_PX = 96;          // icons are shown at 48 px at most, 96 px on a high-density screen
 const ICON_SMALL = 4000;     // data: URIs up to this length are left alone
+/** Whether a canvas can be read back. Some browsers (Firefox with resistFingerprinting, Tor Browser) return blank or random pixels instead;
+ *  shrinking there would replace every icon with noise. A little noise (other fingerprinting protections) is fine, hence the tolerance */
+let canvasOk;
+function canvasReadable() {
+  if (canvasOk !== undefined) return canvasOk;
+  try {
+    const cols = [[200, 30, 60], [20, 160, 90], [40, 70, 220], [240, 240, 240]];
+    const c = document.createElement("canvas"); c.width = cols.length; c.height = 4;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    cols.forEach((col, x) => { g.fillStyle = `rgb(${col.join(",")})`; g.fillRect(x, 0, 1, c.height); });
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    canvasOk = cols.every((col, x) => [0, 1, 2, 3].every((y) => { const i = (y * c.width + x) * 4; return d[i + 3] === 255 && col.every((v, ch) => Math.abs(d[i + ch] - v) <= 8); }));
+  } catch { canvasOk = false; }
+  return canvasOk;
+}
 async function shrinkIcon(src) {
-  if (typeof src !== "string" || src.length <= ICON_SMALL) return src;
+  if (typeof src !== "string" || src.length <= ICON_SMALL || !canvasReadable()) return src;
   const img = new Image();
   const ok = await new Promise((res) => { img.onload = () => res(img.naturalWidth > 0 && img.naturalHeight > 0); img.onerror = () => res(false); img.src = src; });
   if (!ok) return src;
   try {
-    const k = Math.min(1, ICON_PX / Math.max(img.naturalWidth, img.naturalHeight));
+    // a picture is never enlarged, except an SVG: its stated size (often 16 px) says nothing about how sharp it can be drawn
+    const fit = ICON_PX / Math.max(img.naturalWidth, img.naturalHeight);
+    const k = /^data:image\/svg\+xml[;,]/i.test(src) ? fit : Math.min(1, fit);
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
     const g = c.getContext("2d");
@@ -917,9 +934,9 @@ async function shrinkIcon(src) {
   } catch { return src; }
 }
 /** Shrink the icons that are already stored (older versions kept them at full size); returns how many changed */
-async function shrinkStoredIcons() {
+async function shrinkStoredIcons(items = db.items) {
   let n = 0;
-  await Promise.all(db.items.map(async (it) => {
+  await Promise.all(items.map(async (it) => {
     if (!it.icon) return;
     const small = await shrinkIcon(it.icon);
     if (small !== it.icon) { it.icon = small; n++; }
@@ -1194,9 +1211,9 @@ $("#importFile").addEventListener("change", async (e) => {
     okText: t("Merge"), extra: { text: t("Replace"), value: "replace" },
   });
   if (action === "cancel") return;
+  await shrinkStoredIcons(incoming.items);     // before the data is swapped: the page stays usable while the icons are read, and a change made meanwhile must not be lost
   const undo = snapshot();
   db = action === "replace" ? incoming : mergeInto(db, incoming);
-  await shrinkStoredIcons();
   state.folderId = "ALL";
   save(); render();
   toast(action === "replace" ? t("All bookmarks replaced") : t("Merged"), undo);

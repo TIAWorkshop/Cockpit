@@ -15,13 +15,16 @@
 // stored as data in the languages/ folder beside the bookmarks, and the service lays them over the built-in pack.
 
 /** Every language there is: { code: name }. The local service lists the built-in packs and the user's own; English is the source text */
+const asLangs = (list) => ({ ...Object.fromEntries(list.map((l) => [l.code, l.name])), en: "English" });
 export const LANGS = await (async () => {
   try {
     const j = await (await fetch("/api/langs", { cache: "no-cache" })).json();
-    if (j.ok && Array.isArray(j.langs)) return { ...Object.fromEntries(j.langs.map((l) => [l.code, l.name])), en: "English" };
+    if (j.ok && Array.isArray(j.langs)) return asLangs(j.langs);
   } catch {}
   return { "zh-HK": "中文（香港）", "zh-TW": "中文（台灣）", en: "English" };   // i18n-ok: language names, used only if the list cannot be read
 })();
+/** Replace the list: the Languages page calls this after a language was added, renamed or removed, then builds the picker again */
+export function setLangs(list) { for (const k of Object.keys(LANGS)) delete LANGS[k]; Object.assign(LANGS, asLangs(list)); }
 const PAGES = { "/": "bookmarks", "/bookmark-v2.html": "bookmarks", "/notes": "notes", "/notes.html": "notes", "/home": "home", "/home.html": "home", "/timeline": "timeline", "/timeline.html": "timeline", "/languages": "languages", "/languages.html": "languages" };
 const FILES = ["common", PAGES[location.pathname]].filter(Boolean);   // the page's own file is loaded last, so it wins
 const SOURCE = "en";      // language of the source text (the keys): no language pack to load

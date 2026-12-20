@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import { realpath } from "node:fs/promises";
 import { dirname, join, resolve, sep, relative } from "node:path";
+import { createHash } from "node:crypto";
 
 const PORT = Number(process.env.PORT) || 8790;
 const HOST = "127.0.0.1";
@@ -93,6 +94,7 @@ const ERRORS = {
   invalid_language_code:            "Invalid language code",
   language_not_found:               "Language not found",
   language_exists:                  "A language with this code already exists",
+  language_conflict:                "The language was changed somewhere else",
 };
 /** Fields for an error response: send(res, 404, { ok: false, ...E("note_not_found") }) */
 const E = (code) => ({ code, error: ERRORS[code] });
@@ -433,8 +435,9 @@ const langName = async (dir, code) => { const n = (await readPack(dir, code, "la
 async function listLangs() {
   const [builtin, mine] = await Promise.all([langDirs(I18N_DIR), langDirs(USER_I18N)]);
   const out = [];
-  for (const code of builtin) out.push({ code, name: (await langName(I18N_DIR, code)) || code, builtin: true, changed: mine.includes(code) });
-  for (const code of mine) if (!builtin.includes(code)) out.push({ code, name: (await langName(USER_I18N, code)) || code, builtin: false, changed: true });
+  const same = (a) => (b) => a.toLowerCase() === b.toLowerCase();   // codes that differ only in letter case are one folder on Windows
+  for (const code of builtin) out.push({ code, name: (await langName(I18N_DIR, code)) || code, builtin: true, changed: mine.some(same(code)) });
+  for (const code of mine) if (!builtin.some(same(code))) out.push({ code, name: (await langName(USER_I18N, code)) || code, builtin: false, changed: true });
   return out;
 }
 /** What needs a translation: for each file, the English texts (for server.json: the error codes), in the order of the built-in packs */
@@ -448,9 +451,28 @@ async function langTemplate() {
   return keys;
 }
 const placeholdersOf = (s) => (s.startsWith("```") ? "" : [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(","));   // Mermaid samples use { } as diagram syntax
-const tagsOf = (s) => [...s.matchAll(/<\/?[a-zA-Z][^>]*>/g)].map((m) => m[0]).sort().join("");
-/** A translation must keep the {placeholders} and exactly the HTML tags of its English text (a few texts contain <code>; anything else would be markup injected into the pages) */
-const validTranslation = (source, value) => typeof value === "string" && value.length <= 4000 && (source.startsWith("```") || placeholdersOf(source) === placeholdersOf(value)) && tagsOf(source) === tagsOf(value);
+const TAG = /<\/?[a-zA-Z][^>]*>/g;
+const tagsOf = (s) => [...s.matchAll(TAG)].map((m) => m[0]).sort().join("");
+const strayLt = (s) => s.replace(TAG, "").includes("<");   // a "<" that is not one of the tags, such as a tag left open (the text after it would close it)
+/** A translation must keep the {placeholders} and exactly the HTML tags of its English text, and have no other "<"
+ *  (a few texts contain <code> and are shown as HTML; anything else would be markup injected into the pages) */
+const validTranslation = (source, value) => typeof value === "string" && value.length <= 4000 && (source.startsWith("```") || placeholdersOf(source) === placeholdersOf(value)) && tagsOf(source) === tagsOf(value) && !strayLt(value);
+/** The user's entries of one pack as the pages get them: only what passes the check above, whatever is in the file */
+const readUserPack = async (code, file) => Object.fromEntries(Object.entries(await readPack(USER_I18N, code, file)).filter(([k, v]) => validTranslation(file === "server" ? "" : k, v)));
+/** A language code as this program spells it: the spelling of the language that exists (zh-hk is zh-HK), otherwise the usual form (pt-br → pt-BR). "" if it is not a code */
+async function canonLang(code) {
+  if (typeof code !== "string" || !LANG_RE.test(code) || code === "en") return "";
+  const have = [...(await langDirs(I18N_DIR)), ...(await langDirs(USER_I18N))].find((c) => c.toLowerCase() === code.toLowerCase());
+  if (have) return have;
+  const [l, r] = code.split("-");
+  return r ? l + "-" + (r.length === 2 ? r.toUpperCase() : r[0].toUpperCase() + r.slice(1).toLowerCase()) : l;
+}
+/** Changes whenever the user's part of a language changes (its name, its own translations), so a page that read an older state cannot overwrite a newer one */
+async function langRev(code) {
+  const parts = [await langName(USER_I18N, code)];
+  for (const f of LANG_FILES) parts.push(await readPack(USER_I18N, code, f));
+  return createHash("sha1").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
+}
 /** Save the user's entries of one language. Unknown keys, empty or invalid values, and values equal to the built-in text are left out; returns how many were refused */
 async function saveLang(code, name, mine) {
   const builtin = (await langDirs(I18N_DIR)).includes(code), template = await langTemplate();
@@ -713,32 +735,38 @@ const server = createServer(async (req, res) => {
     if (i18m) {
       if (!LANG_RE.test(i18m[1]) || !LANG_FILES.includes(i18m[2])) return send(res, 404, "{}", "application/json; charset=utf-8");
       // the built-in pack with the user's own entries on top
-      return send(res, 200, { ...(await readPack(I18N_DIR, i18m[1], i18m[2])), ...(await readPack(USER_I18N, i18m[1], i18m[2])) });
+      return send(res, 200, { ...(await readPack(I18N_DIR, i18m[1], i18m[2])), ...(await readUserPack(i18m[1], i18m[2])) });
     }
     // Languages page: list, read one (what to translate + built-in text + the user's text), save, remove
     if (url.pathname === "/api/langs" && req.method === "GET") return send(res, 200, { ok: true, langs: await listLangs() });
     if (url.pathname === "/api/lang") {
-      const code = req.method === "GET" || req.method === "DELETE" ? url.searchParams.get("code") || "" : "";
+      const code = req.method === "GET" || req.method === "DELETE" ? await canonLang(url.searchParams.get("code")) : "";
       if (req.method === "GET") {
-        if (!LANG_RE.test(code) || code === "en") return send(res, 400, { ok: false, ...E("invalid_language_code") });
+        if (!code) return send(res, 400, { ok: false, ...E("invalid_language_code") });
         const info = (await listLangs()).find((l) => l.code === code);
         if (!info) return send(res, 404, { ok: false, ...E("language_not_found") });
         const base = {}, mine = {};
         for (const f of LANG_FILES) { base[f] = info.builtin ? await readPack(I18N_DIR, code, f) : {}; mine[f] = await readPack(USER_I18N, code, f); }
-        return send(res, 200, { ok: true, ...info, keys: await langTemplate(), base, mine, serverText: ERRORS });
+        return send(res, 200, { ok: true, ...info, rev: await langRev(code), keys: await langTemplate(), base, mine, serverText: ERRORS });
       }
       if (req.headers["x-mybookmarks"] !== "1") return send(res, 403, { ok: false, ...E("missing_header") });
       if (req.method === "PUT") {
         const body = await readJsonBody(req, 2 * 1024 * 1024);
-        if (!body || typeof body !== "object" || !LANG_RE.test(body.code || "") || body.code === "en") return send(res, 400, { ok: false, ...E("invalid_language_code") });
-        const builtin = (await langDirs(I18N_DIR)).includes(body.code);
-        if (body.isNew && (builtin || (await langDirs(USER_I18N)).includes(body.code))) return send(res, 409, { ok: false, ...E("language_exists") });
-        return send(res, 200, { ok: true, ...(await saveLang(body.code, body.name, body.mine)) });
+        const lang = body && typeof body === "object" ? await canonLang(body.code) : "";
+        if (!lang) return send(res, 400, { ok: false, ...E("invalid_language_code") });
+        if (body.isNew && (await listLangs()).some((l) => l.code === lang)) return send(res, 409, { ok: false, ...E("language_exists") });
+        // baseRev: what the page read. If the language was saved from somewhere else since then, this save would undo that
+        if (typeof body.baseRev === "string" && body.baseRev !== (await langRev(lang))) return send(res, 409, { ok: false, ...E("language_conflict") });
+        const done = await saveLang(lang, body.name, body.mine);
+        return send(res, 200, { ok: true, code: lang, ...done, rev: await langRev(lang) });
       }
       if (req.method === "DELETE") {
-        if (!LANG_RE.test(code) || code === "en") return send(res, 400, { ok: false, ...E("invalid_language_code") });
+        if (!code) return send(res, 400, { ok: false, ...E("invalid_language_code") });
         const dir = join(USER_I18N, code);
-        if (!(await exists(dir))) return send(res, 404, { ok: false, ...E("language_not_found") });
+        if (!(await exists(dir))) {
+          if ((await langDirs(I18N_DIR)).includes(code)) return send(res, 200, { ok: true });   // a built-in language without changes of the user's: nothing to undo
+          return send(res, 404, { ok: false, ...E("language_not_found") });
+        }
         // not deleted: moved to languages/.trash, like notes
         const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
         await mkdir(join(USER_I18N, ".trash"), { recursive: true });

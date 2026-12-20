@@ -2149,7 +2149,7 @@ async function printCurrent() {
       let span = "";
       if (DATE_RE.test(sv) && DATE_RE.test(ev)) span = t(" ({n} days)", { n: Math.round((new Date(ev) - new Date(sv)) / 864e5) + 1 });
       const rows = [
-        [t("Type"), t("📌 Task")],
+        [t("Type"), esc(t("📌 Task"))],
         gv && ["Group", esc(gv)],
         [t("Start"), esc(fmtD(sv) || "—")],
         [t("End"), esc(fmtD(ev) || t("No end date")) + esc(span)],

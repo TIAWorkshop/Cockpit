@@ -2,6 +2,14 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## Unreleased
+
+Fixes from a code review of v0.26.2 – v0.26.5:
+
+- **Security:** a translation could carry a tag left open (`<img …` without `>`) past the check and run script in the Notes print view. The check now refuses any `<` that is not one of the English text's own tags, the service also drops such entries when it serves a pack, and the print view escapes that text.
+- Icons: an SVG icon is drawn at 96 px instead of its stated size (often 16 px), so it is no longer stored blurry; icons are not shrunk in a browser that blocks reading a canvas (Firefox with resistFingerprinting, Tor Browser), where they would have been replaced by noise; on import, icons are shrunk before the data is swapped, so a change made meanwhile is not lost.
+- Languages page: a language added, renamed or deleted shows in the language picker at once; editing the same language in two tabs no longer loses translations (saves carry a revision and the page takes in the other tab's changes); a save that failed is retried when the window gets the focus and every 15 seconds; switching language or importing is refused while a change is not saved; texts the service would refuse (over 4000 characters) are flagged on the page; "Undo all my changes" works when the only change was never saved; a code that differs only in letter case (`zh-hk`) is the same language.
+
 ## v0.26.5
 
 - **Languages page** (`/languages`, also the last entry of the language picker): add a language of your own or change any translation in the browser, with search, filters for what is not translated yet, export and import. Your languages and changes are stored as data in the `languages` folder and laid over the built-in packs, so a program update never overwrites them.
