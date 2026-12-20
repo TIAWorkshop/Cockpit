@@ -458,7 +458,7 @@ function mdToHtml(md) {
   }
   return out.join("\n");
 }
-let about = null, readme = null, aboutLang = lang === "en" ? "en" : "zh";
+let about = null, readme = null, aboutLang = /^zh\b/.test(lang) ? "zh" : "en";   // the README has a Chinese and an English part
 /** Split the README into three parts: top (title, intro), Chinese, English */
 function splitReadme(md) {
   const zi = md.search(/^## 中文\s*$/m), ei = md.search(/^## English\s*$/m);   // i18n-ok

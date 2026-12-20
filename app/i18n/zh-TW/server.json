@@ -32,5 +32,8 @@
   "method_not_supported": "不支援",
   "invalid_data_format": "資料格式無效",
   "bookmarks_conflict": "bookmarks.json 已在其他地方被修改",
-  "invalid_url": "網址無效（只接受 http / https）"
+  "invalid_url": "網址無效（只接受 http / https）",
+  "invalid_language_code": "語言代碼無效",
+  "language_not_found": "找不到這個語言",
+  "language_exists": "已經有這個代碼的語言"
 }

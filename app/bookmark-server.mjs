@@ -23,6 +23,11 @@ const PAGE = join(HERE, "bookmark-v2.html");
 const NOTES_PAGE = join(HERE, "notes.html");
 const TIMELINE_PAGE = join(HERE, "timeline.html");
 const HOME_PAGE = join(HERE, "home.html");
+const LANG_PAGE = join(HERE, "languages.html");
+const I18N_DIR = join(HERE, "i18n");               // language packs that come with the program
+const USER_I18N = join(ROOT, "languages");         // the user's own languages and changed translations (data, like bookmarks.json)
+const LANG_RE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;  // a language code such as ja, fr, pt-BR: also the only folder names read or written
+const LANG_FILES = ["common", "bookmarks", "home", "notes", "timeline", "languages", "server"];   // one json per page, plus server.json (error codes)
 // Notes folder (like an Obsidian vault: one .md file = one note); NOTES_DIR can point to your existing vault
 const NOTES = resolve(process.env.NOTES_DIR || join(ROOT, "notes"));
 const MAX_NOTE = 5 * 1024 * 1024;
@@ -85,6 +90,9 @@ const ERRORS = {
   invalid_data_format:              "Invalid data format",
   bookmarks_conflict:               "bookmarks.json was changed somewhere else",
   invalid_url:                      "Invalid URL (only http / https)",
+  invalid_language_code:            "Invalid language code",
+  language_not_found:               "Language not found",
+  language_exists:                  "A language with this code already exists",
 };
 /** Fields for an error response: send(res, 404, { ok: false, ...E("note_not_found") }) */
 const E = (code) => ({ code, error: ERRORS[code] });
@@ -408,6 +416,64 @@ async function atomicWrite(abs, text) {
 }
 const exists = (abs) => stat(abs).then(() => true, () => false);
 
+// ═════════ Languages: packs that come with the program (app/i18n) + the user's own (languages/) ═════════
+// A page asks for /i18n/<lang>/<file>.json and gets the built-in pack with the user's entries laid over it,
+// so a program update never overwrites what the user translated, and a new language is just a folder of the user's.
+/** The string entries of a language file ("//" keys are comments); {} when the file is missing or broken */
+async function readPack(dir, code, file) {
+  try {
+    const j = JSON.parse(await readFile(join(dir, code, file + ".json"), "utf8"));
+    return Object.fromEntries(Object.entries(j && typeof j === "object" ? j : {}).filter(([k, v]) => typeof v === "string" && !k.startsWith("//")));
+  } catch { return {}; }
+}
+const langDirs = async (dir) => (await readdir(dir, { withFileTypes: true }).catch(() => []))
+  .filter((d) => d.isDirectory() && LANG_RE.test(d.name) && d.name !== "en").map((d) => d.name).sort();
+const langName = async (dir, code) => { const n = (await readPack(dir, code, "lang")).name; return n ? n.trim().slice(0, 60) : ""; };
+/** Every language there is: [{ code, name, builtin, changed }], built-in ones first. English is the source text and has no pack */
+async function listLangs() {
+  const [builtin, mine] = await Promise.all([langDirs(I18N_DIR), langDirs(USER_I18N)]);
+  const out = [];
+  for (const code of builtin) out.push({ code, name: (await langName(I18N_DIR, code)) || code, builtin: true, changed: mine.includes(code) });
+  for (const code of mine) if (!builtin.includes(code)) out.push({ code, name: (await langName(USER_I18N, code)) || code, builtin: false, changed: true });
+  return out;
+}
+/** What needs a translation: for each file, the English texts (for server.json: the error codes), in the order of the built-in packs */
+async function langTemplate() {
+  const builtin = await langDirs(I18N_DIR), keys = {};
+  for (const file of LANG_FILES) {
+    const seen = new Set(file === "server" ? Object.keys(ERRORS) : []);
+    if (file !== "server") for (const code of builtin) for (const k of Object.keys(await readPack(I18N_DIR, code, file))) seen.add(k);
+    keys[file] = [...seen];
+  }
+  return keys;
+}
+const placeholdersOf = (s) => (s.startsWith("```") ? "" : [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(","));   // Mermaid samples use { } as diagram syntax
+const tagsOf = (s) => [...s.matchAll(/<\/?[a-zA-Z][^>]*>/g)].map((m) => m[0]).sort().join("");
+/** A translation must keep the {placeholders} and exactly the HTML tags of its English text (a few texts contain <code>; anything else would be markup injected into the pages) */
+const validTranslation = (source, value) => typeof value === "string" && value.length <= 4000 && (source.startsWith("```") || placeholdersOf(source) === placeholdersOf(value)) && tagsOf(source) === tagsOf(value);
+/** Save the user's entries of one language. Unknown keys, empty or invalid values, and values equal to the built-in text are left out; returns how many were refused */
+async function saveLang(code, name, mine) {
+  const builtin = (await langDirs(I18N_DIR)).includes(code), template = await langTemplate();
+  let kept = 0, refused = 0;
+  for (const file of LANG_FILES) {
+    const base = builtin ? await readPack(I18N_DIR, code, file) : {}, out = {};
+    const given = mine && typeof mine[file] === "object" && mine[file] ? mine[file] : {};
+    for (const key of template[file]) {
+      const v = given[key];
+      if (typeof v !== "string" || !v.trim() || v === base[key]) continue;
+      if (!validTranslation(file === "server" ? "" : key, v)) { refused++; continue; }
+      out[key] = v; kept++;
+    }
+    const abs = join(USER_I18N, code, file + ".json");
+    if (Object.keys(out).length) await atomicWrite(abs, JSON.stringify(out, null, 2) + "\n");
+    else await unlink(abs).catch(() => {});
+  }
+  const meta = join(USER_I18N, code, "lang.json");
+  if (!builtin) await atomicWrite(meta, JSON.stringify({ name: String(name || code).trim().slice(0, 60) || code }, null, 2) + "\n");
+  else if (!kept) { await unlink(meta).catch(() => {}); await rmdir(join(USER_I18N, code)).catch(() => {}); }   // nothing of the user's left
+  return { kept, refused };
+}
+
 async function readJsonBody(req, limit) {
   const buf = await readLimited(req, limit, false);
   if (!buf) throw httpError(413, "too_large");
@@ -617,7 +683,8 @@ const server = createServer(async (req, res) => {
       : url.pathname === "/" || url.pathname === "/bookmark-v2.html" ? PAGE
       : url.pathname === "/notes" || url.pathname === "/notes.html" ? NOTES_PAGE
       : url.pathname === "/timeline" || url.pathname === "/timeline.html" ? TIMELINE_PAGE
-      : url.pathname === "/home" || url.pathname === "/home.html" ? HOME_PAGE : null;
+      : url.pathname === "/home" || url.pathname === "/home.html" ? HOME_PAGE
+      : url.pathname === "/languages" || url.pathname === "/languages.html" ? LANG_PAGE : null;
     const isPage = !!pageFile;
     // The pages themselves must also work when opened from the address bar (Sec-Fetch-Site: none)
     if (!trusted(req) && !(isPage && HOSTS.has(req.headers.host))) return send(res, 403, { ok: false, ...E("origin_not_allowed") });
@@ -642,10 +709,45 @@ const server = createServer(async (req, res) => {
       try { return send(res, 200, await readFile(join(HERE, "i18n.js")), "text/javascript; charset=utf-8"); }
       catch { return send(res, 404, "i18n.js not found", "text/plain; charset=utf-8"); }
     }
-    const i18m = req.method === "GET" && /^\/i18n\/([a-z]{2}(?:-[A-Za-z]{2,4})?)\/([a-z0-9-]{1,40})\.json$/.exec(url.pathname);
+    const i18m = req.method === "GET" && /^\/i18n\/([A-Za-z-]{2,9})\/([a-z]{1,20})\.json$/.exec(url.pathname);
     if (i18m) {
-      try { return send(res, 200, await readFile(join(HERE, "i18n", i18m[1], i18m[2] + ".json")), "application/json; charset=utf-8"); }
-      catch { return send(res, 404, "{}", "application/json; charset=utf-8"); }
+      if (!LANG_RE.test(i18m[1]) || !LANG_FILES.includes(i18m[2])) return send(res, 404, "{}", "application/json; charset=utf-8");
+      // the built-in pack with the user's own entries on top
+      return send(res, 200, { ...(await readPack(I18N_DIR, i18m[1], i18m[2])), ...(await readPack(USER_I18N, i18m[1], i18m[2])) });
+    }
+    // Languages page: list, read one (what to translate + built-in text + the user's text), save, remove
+    if (url.pathname === "/api/langs" && req.method === "GET") return send(res, 200, { ok: true, langs: await listLangs() });
+    if (url.pathname === "/api/lang") {
+      const code = req.method === "GET" || req.method === "DELETE" ? url.searchParams.get("code") || "" : "";
+      if (req.method === "GET") {
+        if (!LANG_RE.test(code) || code === "en") return send(res, 400, { ok: false, ...E("invalid_language_code") });
+        const info = (await listLangs()).find((l) => l.code === code);
+        if (!info) return send(res, 404, { ok: false, ...E("language_not_found") });
+        const base = {}, mine = {};
+        for (const f of LANG_FILES) { base[f] = info.builtin ? await readPack(I18N_DIR, code, f) : {}; mine[f] = await readPack(USER_I18N, code, f); }
+        return send(res, 200, { ok: true, ...info, keys: await langTemplate(), base, mine, serverText: ERRORS });
+      }
+      if (req.headers["x-mybookmarks"] !== "1") return send(res, 403, { ok: false, ...E("missing_header") });
+      if (req.method === "PUT") {
+        const body = await readJsonBody(req, 2 * 1024 * 1024);
+        if (!body || typeof body !== "object" || !LANG_RE.test(body.code || "") || body.code === "en") return send(res, 400, { ok: false, ...E("invalid_language_code") });
+        const builtin = (await langDirs(I18N_DIR)).includes(body.code);
+        if (body.isNew && (builtin || (await langDirs(USER_I18N)).includes(body.code))) return send(res, 409, { ok: false, ...E("language_exists") });
+        return send(res, 200, { ok: true, ...(await saveLang(body.code, body.name, body.mine)) });
+      }
+      if (req.method === "DELETE") {
+        if (!LANG_RE.test(code) || code === "en") return send(res, 400, { ok: false, ...E("invalid_language_code") });
+        const dir = join(USER_I18N, code);
+        if (!(await exists(dir))) return send(res, 404, { ok: false, ...E("language_not_found") });
+        // not deleted: moved to languages/.trash, like notes
+        const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
+        await mkdir(join(USER_I18N, ".trash"), { recursive: true });
+        let dest = join(USER_I18N, ".trash", stamp + " " + code), n = 1;
+        while (await exists(dest)) dest = join(USER_I18N, ".trash", `${stamp}-${n++} ${code}`);   // removed twice within the same second
+        await rename(dir, dest);
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 405, { ok: false, ...E("method_not_supported") });
     }
     // Third-party libraries: only whitelisted files (codemirror, mermaid)
     const VENDOR = { "/vendor/codemirror.js": "codemirror.js", "/vendor/mermaid.min.js": "mermaid.min.js" };

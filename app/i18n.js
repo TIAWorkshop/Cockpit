@@ -4,17 +4,25 @@
 // common.json (shared.js, loaded on every page) plus one file per page (bookmarks, notes, home, timeline), which wins over common.
 // Usage:
 //   import { t, tErr, lang, locale, translateDom, langPicker } from "/i18n.js";
-//   t("Saved")                           → "已儲存" when the language is zh-HK
-//   t("Moved “{name}” to .trash", { name }) → {name} in the text is replaced with the variable
+//   t(text)                              → the translation of an English text ("Saved" → "已儲存" when the language is zh-HK)
+//   t(text, { name })                    → {name} in the text is replaced with the variable
 //   translateDom()                       → translates text hard-coded in the page's HTML (text, title, placeholder, aria-label, alt)
 // If no translation is found the English source is used as is, so a missing entry never breaks anything.
 // node tools/i18n-check.mjs lists strings that have no translation yet.
 //   tErr(j)                              → text of an error response from the local service, in the user's language
-// To add a language: add a line to LANGS, then create an i18n/<code>/ folder with the same json files as zh-HK
-// (server.json maps the local service's error codes to text).
+// Languages: the packs in i18n/<code>/ come with the program (lang.json holds the name shown in the picker; server.json maps the
+// local service's error codes to text). Users add languages and change translations on the Languages page (/languages); those are
+// stored as data in the languages/ folder beside the bookmarks, and the service lays them over the built-in pack.
 
-export const LANGS = { "zh-HK": "中文（香港）", "zh-TW": "中文（台灣）", en: "English" };
-const PAGES = { "/": "bookmarks", "/bookmark-v2.html": "bookmarks", "/notes": "notes", "/notes.html": "notes", "/home": "home", "/home.html": "home", "/timeline": "timeline", "/timeline.html": "timeline" };
+/** Every language there is: { code: name }. The local service lists the built-in packs and the user's own; English is the source text */
+export const LANGS = await (async () => {
+  try {
+    const j = await (await fetch("/api/langs", { cache: "no-cache" })).json();
+    if (j.ok && Array.isArray(j.langs)) return { ...Object.fromEntries(j.langs.map((l) => [l.code, l.name])), en: "English" };
+  } catch {}
+  return { "zh-HK": "中文（香港）", "zh-TW": "中文（台灣）", en: "English" };   // i18n-ok: language names, used only if the list cannot be read
+})();
+const PAGES = { "/": "bookmarks", "/bookmark-v2.html": "bookmarks", "/notes": "notes", "/notes.html": "notes", "/home": "home", "/home.html": "home", "/timeline": "timeline", "/timeline.html": "timeline", "/languages": "languages", "/languages.html": "languages" };
 const FILES = ["common", PAGES[location.pathname]].filter(Boolean);   // the page's own file is loaded last, so it wins
 const SOURCE = "en";      // language of the source text (the keys): no language pack to load
 const DEFAULT = "en";     // first visit (no language chosen yet) uses English; a choice made in the language picker is remembered
@@ -23,7 +31,10 @@ export const lang = (() => {
   try { const l = localStorage.getItem("mb.lang"); return LANGS[l] ? l : DEFAULT; } catch { return DEFAULT; }
 })();
 /** Locale used for date and number formatting */
-export const locale = lang === "en" ? "en-GB" : lang;   // zh-HK and zh-TW are valid locales as they are
+export const locale = (() => {
+  if (lang === "en") return "en-GB";
+  try { return Intl.DateTimeFormat.supportedLocalesOf(lang).length ? lang : "en-GB"; } catch { return "en-GB"; }   // a language code the browser does not know
+})();
 
 const dict = new Map();
 if (lang !== SOURCE) {
@@ -78,17 +89,28 @@ export function translateDom(root = document.body) {
   if (dict.has(norm(document.title))) document.title = dict.get(norm(document.title));
 }
 
+const EDIT = "(edit)";   // not a language code
 /** Language picker: remembers the choice and reloads the page */
 export function langPicker() {
   const sel = document.createElement("select");
   sel.className = "lang-picker";
-  sel.setAttribute("aria-label", "Language / 語言");
-  sel.title = "Language / 語言";
+  sel.setAttribute("aria-label", "Language / 語言");   // i18n-ok: shown in both languages on purpose
+  sel.title = "Language / 語言";                       // i18n-ok
   for (const [code, name] of Object.entries(LANGS)) {
     const o = document.createElement("option");
     o.value = code; o.textContent = name; o.selected = code === lang;
     sel.append(o);
   }
-  sel.addEventListener("change", () => { try { localStorage.setItem("mb.lang", sel.value); } catch {} location.reload(); });
+  // last entry: the page where languages are added and translations changed
+  if (!PAGES[location.pathname]?.startsWith("languages")) {
+    const o = document.createElement("option");
+    o.value = EDIT; o.textContent = t("✏️ Add / edit languages…");
+    sel.append(o);
+  }
+  sel.addEventListener("change", () => {
+    if (sel.value === EDIT) { location.href = "/languages"; return; }
+    try { localStorage.setItem("mb.lang", sel.value); } catch {}
+    location.reload();
+  });
   return sel;
 }

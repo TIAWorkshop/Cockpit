@@ -16,7 +16,7 @@ Cockpit has four pages. Switch between them with the bar at the top.
 ## On every page
 
 - **Search: Ctrl+K** (or the 🔍 box in the top bar). One box searches bookmarks, tasks and notes. Type `#tag` to filter by tag, e.g. `#TIA voucher`. ↑ ↓ to choose, Enter to open, Ctrl+Enter to open a note in a new browser tab, Esc to close. With nothing typed it lists what you opened recently.
-- **Language**: the picker at the top right (English, 中文（香港）, 中文（台灣）). The choice is remembered per browser.
+- **Language**: the picker at the top right (English, 中文（香港）, 中文（台灣）, and any language you added). The choice is remembered per browser. Its last entry, **✏️ Add / edit languages…**, opens the Languages page (see below).
 - **About**: the round button at the top right shows the version and this project's README.
 - **Saving is automatic.** A dot shows the state: 🟢 Saved, 🟡 Saving, 🔴 Not saved (the local service is not running; it retries by itself once the service is back).
 - **Undo**: after a delete, move or similar change, a message with an **Undo** button appears for a few seconds.
@@ -125,9 +125,24 @@ A Gantt-style view of every task that has a start date. It never changes anythin
 - **⚙ Group order** sets the order of the groups (↑ ↓ or drag). Groups you have not ordered come after, by start date; "No group" is always last.
 - Tasks without a valid start date are not drawn; a line at the top lists them.
 
+## 🌐 Languages
+
+Open it from the language picker (**✏️ Add / edit languages…**) or at <http://127.0.0.1:8790/languages>. Here you add a language of your own or change any translation, without touching the program.
+
+- **Add a language**: click **＋ Add language**, enter the language's standard code (for example `ja`, `fr`, `pt-BR`) and its name, and choose where to start: empty, or a copy of an existing language. It appears in the language picker at once.
+- **Translate**: the left column is the English text, the right column your translation. Changes are saved by themselves. A text you leave empty is shown in English.
+- **Find what is left**: the list **All texts / Not translated yet / Changed by me / With a problem** and the section list narrow the rows; the search box searches both the English text and the translation.
+- **Keep `{placeholders}` and `<tags>`**: words in braces such as `{name}` are filled in by the program, so a translation must contain the same ones. A row that breaks this turns red and is not saved until it is fixed.
+- **Change a built-in language** (中文（香港）, 中文（台灣）): edit it the same way. Only your changes are stored, on top of the built-in text; **↩** beside a row, or **↩ Undo all my changes**, goes back to the built-in text.
+- **✔ Use this language** switches Cockpit to it.
+- **⬇️ Export** downloads the language as one file, to share it or move it to another computer; **⬆️ Import** reads such a file.
+- **🗑️ Delete language** removes a language you added. Its files are moved to `languages/.trash`, not erased.
+
+Your languages and changes are stored in the `languages` folder, so updating the program never overwrites them. English is the text the program is written in and cannot be changed here.
+
 ## Your data and backups
 
-Everything is stored as files at the top level of the Cockpit folder: `bookmarks.json`, the `notes` folder and `settings.json`. To back up or move to another computer, copy those. `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
+Everything is stored as files at the top level of the Cockpit folder: `bookmarks.json`, the `notes` folder, `settings.json` and, if you added or changed a language, the `languages` folder. To back up or move to another computer, copy those. `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
 
 ## If something is wrong
 

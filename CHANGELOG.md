@@ -2,6 +2,11 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## Unreleased
+
+- **Languages page** (`/languages`, also the last entry of the language picker): add a language of your own or change any translation in the browser, with search, filters for what is not translated yet, export and import. Your languages and changes are stored as data in the `languages` folder and laid over the built-in packs, so a program update never overwrites them.
+- The language picker lists every language it finds; a built-in pack now names itself in `lang.json`.
+
 ## v0.26.4
 
 - **New folder layout.** Program files are now in `app/` and the start / stop / auto-start scripts in `scripts/`, so the top level holds only documents and your data. Data files have not moved. **When updating from v0.26.3 or earlier, follow "Upgrading from v0.26.3 or earlier" in the install guide**: run `scripts\install-autostart.cmd` again, and after a ZIP update delete the old program files left at the top level.

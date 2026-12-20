@@ -4,6 +4,7 @@
 /settings.json
 /backups/
 /exports/
+/languages/
 /logs/
 *.tmp
 

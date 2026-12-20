@@ -21,7 +21,7 @@ Cockpit 是一個在你自己電腦上執行的小型 Node.js 服務（只限 `1
 | 📝 **筆記** `/notes` | Markdown 筆記（一篇一個 `.md` 檔，放在普通資料夾）、即時預覽、`[[連結]]`、`#標籤`、圖片與文件附件、Mermaid 圖表、關聯圖、今日筆記、垃圾桶（可以還原）、分頁、列印／存成 PDF。筆記可以轉為任務，也可以轉回筆記。 |
 | 📊 **時間軸** `/timeline` | 所有任務的甘特圖，依群組分組；日／週／月比例、完成狀態篩選、標籤篩選、自訂群組順序。 |
 
-每個頁面都可以按 **Ctrl+K**，用一個搜尋框找書籤、任務和筆記（用 `#標籤` 篩選）。介面語言：英文、廣東話（zh-HK）和台灣繁體中文（zh-TW）。
+每個頁面都可以按 **Ctrl+K**，用一個搜尋框找書籤、任務和筆記（用 `#標籤` 篩選）。介面語言：英文、廣東話（zh-HK）和台灣繁體中文（zh-TW）；在**語言頁**（`/languages`）可以自己新增語言或修改任何翻譯，不需要更動程式。
 
 ### 需求
 
@@ -50,6 +50,7 @@ Cockpit 是一個在你自己電腦上執行的小型 Node.js 服務（只限 `1
 | `bookmarks.json` | 書籤和資料夾 |
 | `notes/` | 筆記、任務、附件（`.md` 檔） |
 | `settings.json` | 頁面設定（群組順序、筆記順序、標籤顏色） |
+| `languages/` | 你新增的語言和修改過的翻譯 |
 | `backups/` | `bookmarks.json` 的自動備份 |
 
 可以用環境變數設定：`PORT`（預設 `8790`）、`NOTES_DIR`（改用另一個存放 `.md` 筆記的資料夾）。
@@ -91,7 +92,7 @@ Cockpit runs as a tiny Node.js service on your own computer (`127.0.0.1` only) a
 | 📝 **Notes** `/notes` | Markdown notes (one `.md` file per note, in ordinary folders) with live preview, `[[wiki links]]`, `#tags`, image & document attachments, Mermaid diagrams, link graph, daily note, trash with restore, tabs, print / save as PDF. A note can be converted to a task and back. |
 | 📊 **Timeline** `/timeline` | Gantt-style view of all tasks, grouped by *Group*, with day / week / month scale, done filter, tag filter and custom group order. |
 
-Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (use `#tag` to filter). UI languages: English, Cantonese (zh-HK) and Traditional Chinese for Taiwan (zh-TW).
+Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (use `#tag` to filter). UI languages: English, Cantonese (zh-HK) and Traditional Chinese for Taiwan (zh-TW); on the **Languages page** (`/languages`) you can add a language of your own or change any translation, without touching the program.
 
 ### Requirements
 
@@ -120,6 +121,7 @@ The program itself is in `app/` (service, pages, language packs); the start / st
 | `bookmarks.json` | Bookmarks and folders |
 | `notes/` | Notes, tasks and attachments (`.md` files) |
 | `settings.json` | Page settings (group order, note order, tag colours) |
+| `languages/` | Languages you added and translations you changed |
 | `backups/` | Automatic backups of `bookmarks.json` |
 
 Options: `PORT` (default `8790`) and `NOTES_DIR` (use another folder of `.md` notes) as environment variables.
