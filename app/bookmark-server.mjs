@@ -727,6 +727,13 @@ const server = createServer(async (req, res) => {
       try { return send(res, 200, await readFile(join(ROOT, "README.md")), "text/markdown; charset=utf-8"); }
       catch { return send(res, 404, "README.md not found", "text/plain; charset=utf-8"); }
     }
+    // The user guide and install guide, shown inside the pages: /docs/UserGuide/<lang>.md, /docs/InstallGuide/<lang>.md (only this pattern)
+    const docm = req.method === "GET" && /^\/docs\/(UserGuide|InstallGuide)\/([A-Za-z-]{2,9})\.md$/.exec(url.pathname);
+    if (docm) {
+      if (docm[2] !== "en" && !LANG_RE.test(docm[2])) return send(res, 404, "Not found", "text/plain; charset=utf-8");
+      try { return send(res, 200, await readFile(join(ROOT, docm[1], docm[2] + ".md")), "text/markdown; charset=utf-8"); }
+      catch { return send(res, 404, "Not found", "text/plain; charset=utf-8"); }
+    }
     if (req.method === "GET" && url.pathname === "/i18n.js") {
       try { return send(res, 200, await readFile(join(HERE, "i18n.js")), "text/javascript; charset=utf-8"); }
       catch { return send(res, 404, "i18n.js not found", "text/plain; charset=utf-8"); }

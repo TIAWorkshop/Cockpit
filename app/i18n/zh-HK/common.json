@@ -19,5 +19,10 @@
   "Search bookmarks, tasks, notes (Ctrl+K)": "搜尋書籤、Task、筆記（Ctrl+K）",
   "About Cockpit (README, GitHub)": "關於 Cockpit（README、GitHub）",
   "Release notes on GitHub": "喺 GitHub 睇版本更新說明",
-  "✏️ Add / edit languages…": "✏️ 加／改語言…"
+  "✏️ Add / edit languages…": "✏️ 加／改語言…",
+  "About": "關於",
+  "User guide": "使用說明",
+  "How to use Cockpit": "Cockpit 點樣用",
+  "Couldn't load the guide: {err}": "讀唔到說明：{err}",
+  "Read it on GitHub": "喺 GitHub 睇"
 }

@@ -2,6 +2,10 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## Unreleased
+
+- **User guide inside the pages**: a 📖 User guide button at the top right of every page shows the user guide in the page's language (English, 中文（香港）, 中文（台灣）), read from the local copy, so it works offline. Links to the user guide and install guide in the About dialog open there too, and code blocks are shown.
+
 ## v0.26.6
 
 Fixes from a code review of v0.26.2 – v0.26.5:

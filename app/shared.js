@@ -272,6 +272,12 @@ const CSS = `
 #mbAbout .top .gh{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:8px; background:#24292f; color:#fff; text-decoration:none; font-size:.85em}
 #mbAbout .top .gh:hover{background:#000}
 #mbAbout .top .seg{margin-left:auto; display:flex; gap:4px}
+#mbAbout .top .seg[hidden]{display:none}
+#mbAbout .top .tabs{display:flex; gap:4px}
+#mbAbout .top .tabs button{padding:4px 12px; border:1px solid var(--border,#ddd); border-radius:8px; background:var(--panel,#fff); color:inherit; font:inherit; font-size:.85em; cursor:pointer}
+#mbAbout .top .tabs button[aria-pressed="true"]{background:var(--accent-soft,#3b82f61f); border-color:var(--accent,#3b82f6)}
+#mbAbout .body pre{background:var(--bg,#f3f4f6); padding:8px 12px; border-radius:6px; overflow:auto}
+#mbAbout .body pre code{background:none; padding:0}
 #mbAbout .top .seg button,#mbAbout .top .x{padding:3px 10px; border:1px solid var(--border,#ddd); border-radius:6px; background:var(--panel,#fff); color:inherit; font:inherit; font-size:.85em; cursor:pointer}
 #mbAbout .top .seg button[aria-pressed="true"]{background:var(--accent,#3b82f6); border-color:var(--accent,#3b82f6); color:#fff}
 #mbAbout .top .x{border:0; font-size:1.1em}
@@ -405,8 +411,11 @@ function build() {
 export const GITHUB_URL = "https://github.com/TIAWorkshop/Cockpit";
 export const VERSION = "0.26.6";   // 0.<year>.<release number in that year>: 0.26.1 was the first release of 2026. Shown in the About dialog; keep in step with the release tag and CHANGELOG.md
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-/** The Markdown the README uses: headings, paragraphs, tables, lists, quotes, rules, bold, code, links. Everything is escaped before tags are added, so it is safe */
-function mdToHtml(md) {
+/** The Markdown the README and the guides use: headings, paragraphs, tables, lists, quotes, rules, bold, code, code blocks, links.
+ *  Everything is escaped before tags are added, so it is safe. base: the folder of the document, for its relative links ("UserGuide/") */
+const DOC_RE = /^(UserGuide|InstallGuide)\/[A-Za-z-]{2,9}\.md$/;
+const resolvePath = (base, href) => { const out = []; for (const p of (base + href).split("/")) { if (p === "..") out.pop(); else if (p && p !== ".") out.push(p); } return out.join("/"); };
+function mdToHtml(md, base = "") {
   const inline = (s) => {
     const codes = [];
     s = escHtml(s).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
@@ -418,13 +427,23 @@ function mdToHtml(md) {
   const link = (href, txt) => {
     href = href.replace(/&amp;/g, "&");
     if (href.startsWith("#")) return `<a href="#" data-sec="${escHtml(href.slice(1).toLowerCase())}">${txt}</a>`;
-    if (!/^https?:/i.test(href)) href = GITHUB_URL + "/blob/main/" + href.split("/").map(encodeURIComponent).join("/");   // relative path (InstallGuide/en.md etc.) → GitHub
+    if (!/^https?:/i.test(href)) {
+      const path = resolvePath(base, href);
+      if (DOC_RE.test(path)) return `<a href="#" data-doc="${escHtml(path)}">${txt}</a>`;   // a guide: shown in this dialog
+      href = GITHUB_URL + "/blob/main/" + path.split("/").map(encodeURIComponent).join("/");   // any other file (LICENSE etc.) → GitHub
+    }
     return `<a href="${escHtml(href)}" target="_blank" rel="noopener noreferrer">${txt}</a>`;
   };
   const lines = md.replace(/\r/g, "").split("\n"), out = [];
   for (let i = 0; i < lines.length; ) {
     const l = lines[i];
     if (!l.trim()) { i++; continue; }
+    if (/^```/.test(l)) {
+      const code = [];
+      for (i++; i < lines.length && !/^```/.test(lines[i]); i++) code.push(lines[i]);
+      i++;
+      out.push("<pre><code>" + escHtml(code.join("\n")) + "</code></pre>"); continue;
+    }
     let m;
     if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
     if (/^-{3,}\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
@@ -453,12 +472,16 @@ function mdToHtml(md) {
       out.push(`<${tag}>` + items.map((x) => "<li>" + x.split("<br>").map(inline).join("<br>") + "</li>").join("") + `</${tag}>`); continue;
     }
     const p = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\||>|-{3,}\s*$|\s*([-*]|\d+\.)\s)/.test(lines[i])) p.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\||>|-{3,}\s*$|\s*([-*]|\d+\.)\s|```)/.test(lines[i])) p.push(lines[i++]);
     out.push("<p>" + p.map(inline).join("<br>") + "</p>");
   }
   return out.join("\n");
 }
 let about = null, readme = null, aboutLang = /^zh\b/.test(lang) ? "zh" : "en";   // the README has a Chinese and an English part
+let view = "readme";            // what the dialog shows: "readme", or a guide such as "UserGuide/zh-HK.md"
+const docs = new Map();         // guide → its text, or the Error from reading it
+const DOC_LANGS = { en: "English", "zh-HK": "中文（香港）", "zh-TW": "中文（台灣）" };   // i18n-ok: the languages the guides are written in
+const guidePath = () => "UserGuide/" + (DOC_LANGS[lang] ? lang : "en") + ".md";
 /** Split the README into three parts: top (title, intro), Chinese, English */
 function splitReadme(md) {
   const zi = md.search(/^## 中文\s*$/m), ei = md.search(/^## English\s*$/m);   // i18n-ok
@@ -469,7 +492,19 @@ function splitReadme(md) {
   return { zh: cut(zi, ei), en: cut(ei, zi), tagZh: tags.find((x) => /[\u4e00-\u9fff]/.test(x)) || "", tagEn: tags.find((x) => !/[\u4e00-\u9fff]/.test(x)) || "" };
 }
 function renderAbout() {
-  const body = about.querySelector(".body");
+  const body = about.querySelector(".body"), segDoc = about.querySelector(".seg.doc");
+  about.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.view === "readme") === (view === "readme"))));
+  about.querySelector(".seg.readme").hidden = view !== "readme"; segDoc.hidden = view === "readme";
+  body.scrollTop = 0;
+  if (view !== "readme") {
+    const [folder, file] = view.split("/"), code = file.replace(/\.md$/, ""), text = docs.get(view);
+    segDoc.replaceChildren(...Object.entries(DOC_LANGS).map(([c, name]) =>
+      el("button", { type: "button", "aria-pressed": String(c === code), text: name, onclick: () => showView(`${folder}/${c}.md`) })));
+    if (text instanceof Error) body.innerHTML = `<p class="err">${escHtml(t("Couldn't load the guide: {err}", { err: text.message }))}</p><p><a href="${escHtml(GITHUB_URL + "/blob/main/" + view)}" target="_blank" rel="noopener noreferrer">${escHtml(t("Read it on GitHub"))}</a></p>`;
+    else if (text == null) body.textContent = t("Loading…");
+    else body.innerHTML = mdToHtml(text, folder + "/");   // mdToHtml has already escaped everything
+    return;
+  }
   about.querySelectorAll("[data-al]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.al === aboutLang)));
   if (readme instanceof Error) { body.innerHTML = `<p class="err">${escHtml(t("Couldn’t load the README: {err}. You may need to restart the local service (stop-bookmarks.cmd, then start-bookmarks.cmd).", { err: readme.message }))}</p><p><a href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">${GITHUB_URL}</a></p>`; return; }
   if (!readme) { body.textContent = t("Loading…"); return; }
@@ -478,7 +513,23 @@ function renderAbout() {
   body.innerHTML = (tag ? `<p><strong>${escHtml(tag)}</strong></p>` : "") + mdToHtml(aboutLang === "en" ? parts.en : parts.zh);   // mdToHtml has already escaped everything
   body.scrollTop = 0;
 }
-export async function openAbout() {
+/** Read what the dialog shows (again: the files may have changed), then show it if it is still what is wanted */
+async function loadView(v) {
+  try {
+    const r = await fetch(v === "readme" ? "/readme" : "/docs/" + v, { cache: "no-store" });
+    if (!r.ok) throw new Error(String(r.status));
+    const text = await r.text();
+    if (v === "readme") readme = text; else docs.set(v, text);
+  } catch (e) {
+    if (v === "readme") { if (!readme || readme instanceof Error) readme = e; }
+    else if (typeof docs.get(v) !== "string") docs.set(v, e);
+  }
+  if (about && !about.hidden && view === v) renderAbout();
+}
+function showView(v) { view = v; renderAbout(); loadView(v); }
+/** The user guide in the page's language (English where there is none) */
+export const openGuide = () => openAbout(guidePath());
+export async function openAbout(v = "readme") {
   if (!about) {
     about = el("div", { id: "mbAbout", hidden: "", onmousedown: (e) => { if (e.target === about) about.hidden = true; } },
       el("div", { class: "box", role: "dialog", "aria-label": t("About Cockpit") },
@@ -486,12 +537,18 @@ export async function openAbout() {
           el("h2", { text: "Cockpit" }),
           el("a", { class: "ver", href: GITHUB_URL + "/releases", target: "_blank", rel: "noopener noreferrer", title: t("Release notes on GitHub"), text: "v" + VERSION }),
           el("a", { class: "gh", href: GITHUB_URL, target: "_blank", rel: "noopener noreferrer", title: GITHUB_URL, text: "GitHub ↗" }),
-          el("span", { class: "seg", role: "group", "aria-label": "Language" },
+          el("span", { class: "tabs" },
+            el("button", { type: "button", "data-view": "readme", text: "ℹ️ " + t("About"), onclick: () => showView("readme") }),
+            el("button", { type: "button", "data-view": "guide", text: "📖 " + t("User guide"), onclick: () => showView(guidePath()) })),
+          el("span", { class: "seg doc", role: "group", "aria-label": "Language" }),
+          el("span", { class: "seg readme", role: "group", "aria-label": "Language" },
             el("button", { type: "button", "data-al": "zh", text: "中文", onclick: () => { aboutLang = "zh"; renderAbout(); } }),   // i18n-ok: language names are not translated
             el("button", { type: "button", "data-al": "en", text: "English", onclick: () => { aboutLang = "en"; renderAbout(); } })),
           el("button", { type: "button", class: "x", "aria-label": t("Close"), text: "✕", onclick: () => (about.hidden = true) })),
         el("div", { class: "body" })));
     about.querySelector(".body").addEventListener("click", (e) => {
+      const d = e.target.closest("a[data-doc]");
+      if (d) { e.preventDefault(); showView(d.dataset.doc); return; }
       const a = e.target.closest("a[data-sec]");
       if (a) { e.preventDefault(); aboutLang = a.dataset.sec === "english" ? "en" : "zh"; renderAbout(); }
     });
@@ -499,13 +556,9 @@ export async function openAbout() {
     document.body.append(about);
   }
   about.hidden = false;
+  view = v;
   renderAbout();
-  try {
-    const r = await fetch("/readme", { cache: "no-store" });
-    if (!r.ok) throw new Error(String(r.status));
-    readme = await r.text();
-  } catch (e) { if (!readme || readme instanceof Error) readme = e; }
-  if (!about.hidden) renderAbout();
+  await loadView(v);
 }
 
 /** Call once at the top of each page: Ctrl+K opens the search box, and a "🔍 Search" button is added to the nav
@@ -524,9 +577,10 @@ export function initPalette(o = {}) {
     const b = el("button", { type: "button", class: "mb-palbtn", title: t("Search bookmarks, tasks, notes (Ctrl+K)"), text: "🔍 " + t("Search") + "  Ctrl+K", onclick: () => openPalette() });
     const picker = nav.querySelector(".lang-picker");
     picker ? picker.before(b) : nav.append(b);
-    // "!" goes at the far right; on pages that add the language picker later, wait for it and then move "!" to the end
+    // "📖 User guide" and "!" go at the far right; on pages that add the language picker later, they are moved back to the end
+    const guide = el("button", { type: "button", class: "mb-palbtn", title: t("How to use Cockpit"), text: "📖 " + t("User guide"), onclick: () => openGuide() });
     const info = el("button", { type: "button", class: "mb-about", title: t("About Cockpit (README, GitHub)"), "aria-label": t("About Cockpit"), text: "!", onclick: () => openAbout() });
-    nav.append(info);
-    new MutationObserver(() => { if (nav.lastElementChild !== info) nav.append(info); }).observe(nav, { childList: true });
+    nav.append(guide, info);
+    new MutationObserver(() => { if (nav.lastElementChild !== info || info.previousElementSibling !== guide) nav.append(guide, info); }).observe(nav, { childList: true });
   }
 }

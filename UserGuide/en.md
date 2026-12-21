@@ -4,7 +4,7 @@ English · [中文（香港）](zh-HK.md) · [中文（台灣）](zh-TW.md)
 
 Installing: [Installation guide](../InstallGuide/en.md)
 
-Cockpit has four pages. Switch between them with the bar at the top.
+Cockpit has four pages; switch between them with the bar at the top. A fifth, Languages, is opened from the language picker.
 
 | Page | Address | Use it for |
 |---|---|---|
@@ -12,11 +12,13 @@ Cockpit has four pages. Switch between them with the bar at the top.
 | 🔖 Bookmarks | <http://127.0.0.1:8790/> | Your links |
 | 📝 Notes | <http://127.0.0.1:8790/notes> | Notes and tasks |
 | 📊 Timeline | <http://127.0.0.1:8790/timeline> | All tasks on a calendar |
+| 🌐 Languages | <http://127.0.0.1:8790/languages> | Add a language or change translations |
 
 ## On every page
 
 - **Search: Ctrl+K** (or the 🔍 box in the top bar). One box searches bookmarks, tasks and notes. Type `#tag` to filter by tag, e.g. `#TIA voucher`. ↑ ↓ to choose, Enter to open, Ctrl+Enter to open a note in a new browser tab, Esc to close. With nothing typed it lists what you opened recently.
 - **Language**: the picker at the top right (English, 中文（香港）, 中文（台灣）, and any language you added). The choice is remembered per browser. Its last entry, **✏️ Add / edit languages…**, opens the Languages page (see below).
+- **📖 User guide**: the button at the top right shows this guide inside the page, in English, 中文（香港） or 中文（台灣）; it also works without internet.
 - **About**: the round button at the top right shows the version and this project's README.
 - **Saving is automatic.** A dot shows the state: 🟢 Saved, 🟡 Saving, 🔴 Not saved (the local service is not running; it retries by itself once the service is back).
 - **Undo**: after a delete, move or similar change, a message with an **Undo** button appears for a few seconds.
