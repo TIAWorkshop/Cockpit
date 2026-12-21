@@ -1,10 +1,18 @@
 # Cockpit
 
-**一個輕量、只在本機執行的工作起點：書籤、筆記、任務和時間軸，一個地方搞定。**
+**A lightweight, local-first start page for your workday: bookmark manager, Markdown notes, tasks and a timeline, in one place. Self-hosted on your own computer, works offline, no account, zero dependencies.**
 
-**A lightweight, local-only start page for your workday: bookmarks, notes, tasks and a timeline, in one place.**
+**一個輕量、只在本機執行的工作起點：書籤管理、Markdown 筆記、任務和時間軸，一個地方搞定。不需要帳號和雲端，離線也能使用，零相依套件。**
 
-[中文](#中文) · [English](#english)
+[English](#english) · [中文](#中文) · [Website](https://tiaworkshop.github.io/Cockpit/) · [Download](https://github.com/TIAWorkshop/Cockpit/releases/latest)
+
+![Cockpit Home page: today's tasks, recently opened notes and a quick note box](docs/images/home.png)
+
+| Bookmarks | Markdown notes | Task timeline |
+|---|---|---|
+| ![Bookmark manager with folders, tags and letter icons](docs/images/bookmarks.png) | ![Markdown note with a callout, a Mermaid diagram, a table and to-dos](docs/images/notes.png) | ![Gantt-style timeline of tasks grouped by project](docs/images/timeline.png) |
+
+> This Cockpit is a personal start page for Windows. It is not related to the Cockpit web console for Linux servers.
 
 ---
 

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cockpit: local-first start page with bookmark manager, Markdown notes, tasks and timeline</title>
+<meta name="description" content="Cockpit is a free, open-source start page that runs on your own computer: a bookmark manager, Markdown notes with Mermaid diagrams, tasks and a Gantt-style timeline. Works offline, no account, no cloud, zero dependencies.">
+<meta name="keywords" content="start page, new tab page, bookmark manager, Markdown notes, note taking, to-do, task manager, timeline, Gantt, local-first, self-hosted, offline, privacy, Node.js, Windows, 書籤管理, 筆記, 待辦, 時間軸">
+<link rel="canonical" href="https://tiaworkshop.github.io/Cockpit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cockpit">
+<meta property="og:title" content="Cockpit: a local-first start page for your workday">
+<meta property="og:description" content="Bookmarks, Markdown notes, tasks and a timeline in one place. Runs on your own computer, works offline, no account.">
+<meta property="og:url" content="https://tiaworkshop.github.io/Cockpit/">
+<meta property="og:image" content="https://tiaworkshop.github.io/Cockpit/images/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Cockpit",
+  "description": "A local-first start page for your workday: bookmark manager, Markdown notes, tasks and a timeline. Runs on your own computer, works offline.",
+  "applicationCategory": "ProductivityApplication",
+  "operatingSystem": "Windows",
+  "url": "https://tiaworkshop.github.io/Cockpit/",
+  "downloadUrl": "https://github.com/TIAWorkshop/Cockpit/releases/latest",
+  "codeRepository": "https://github.com/TIAWorkshop/Cockpit",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "image": "https://tiaworkshop.github.io/Cockpit/images/social-preview.png",
+  "screenshot": ["https://tiaworkshop.github.io/Cockpit/images/home.png", "https://tiaworkshop.github.io/Cockpit/images/notes.png", "https://tiaworkshop.github.io/Cockpit/images/timeline.png"],
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<style>
+:root{--bg:#f6f7f9; --panel:#fff; --fg:#1f2328; --muted:#5b6470; --border:#e3e6ea; --accent:#3b82f6; --dark:#2f3542}
+@media (prefers-color-scheme:dark){ :root{--bg:#15171c; --panel:#20232a; --fg:#e6e8eb; --muted:#9aa3ae; --border:#323741} }
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,"Segoe UI","Noto Sans TC","Noto Sans HK",sans-serif; line-height:1.6}
+a{color:var(--accent)}
+.wrap{max-width:1100px; margin:0 auto; padding:0 20px}
+header.hero{background:linear-gradient(135deg,#1e2430 0%,#2f3542 55%,#3b4a6b 100%); color:#fff; padding:64px 0 56px}
+.hero h1{font-size:3.2em; margin:0 0 .15em; letter-spacing:-1px}
+.hero p.lead{font-size:1.35em; margin:0 0 .4em; color:#dfe5ee; max-width:720px}
+.hero p.sub{margin:0 0 1.6em; color:#b8c4d6; max-width:720px}
+.btns{display:flex; gap:12px; flex-wrap:wrap}
+.btn{display:inline-block; padding:11px 20px; border-radius:10px; text-decoration:none; font-weight:600}
+.btn.main{background:var(--accent); color:#fff}
+.btn.alt{background:#ffffff1a; color:#fff; border:1px solid #ffffff40}
+.hero img{display:block; width:100%; margin-top:40px; border-radius:12px; box-shadow:0 20px 60px #0008; border:1px solid #ffffff22}
+section{padding:56px 0 8px}
+h2{font-size:1.7em; margin:0 0 .6em}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px 20px}
+.card h3{margin:0 0 .3em; font-size:1.1em}
+.card p{margin:0; color:var(--muted); font-size:.95em}
+.shots{display:grid; gap:28px}
+figure{margin:0}
+figure img{display:block; width:100%; border-radius:10px; border:1px solid var(--border); box-shadow:0 8px 30px #0002}
+figcaption{color:var(--muted); font-size:.92em; margin-top:8px}
+ol.steps{padding-left:1.3em}
+ol.steps li{margin:.4em 0}
+code{background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-family:ui-monospace,Consolas,monospace; font-size:.9em}
+.zh{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:22px 24px}
+.zh h2{margin-top:0}
+footer{padding:48px 0 40px; color:var(--muted); font-size:.92em}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Cockpit</h1>
+    <p class="lead">A local-first start page for your workday: bookmarks, Markdown notes, tasks and a timeline, in one place.</p>
+    <p class="sub">Free and open source. It runs on your own computer, works offline, and needs no account, no cloud and no <code style="background:#ffffff1a;border-color:#ffffff30;color:#fff">npm install</code>. Your data stays as ordinary files on your disk.</p>
+    <div class="btns">
+      <a class="btn main" href="https://github.com/TIAWorkshop/Cockpit/releases/latest">Download the latest release</a>
+      <a class="btn alt" href="https://github.com/TIAWorkshop/Cockpit">View on GitHub</a>
+      <a class="btn alt" href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/en.md">User guide</a>
+    </div>
+    <img src="images/home.png" width="1440" height="900" alt="Cockpit Home page: today's tasks, recently opened notes and a quick note box">
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card"><h3>🔖 Bookmark manager</h3><p>Folders with drag and drop, list or grid view, tags, colours, site titles and icons fetched for you, multi-select, undo, import and export.</p></div>
+        <div class="card"><h3>📝 Markdown notes</h3><p>One <code>.md</code> file per note in ordinary folders. Live preview, <code>[[wiki links]]</code>, <code>#tags</code>, attachments, Mermaid diagrams, a link graph, daily notes and a trash.</p></div>
+        <div class="card"><h3>📌 Tasks</h3><p>Any note can become a task with a start date, an end date and a group. The Home page shows what is overdue, due today and starting soon.</p></div>
+        <div class="card"><h3>📊 Timeline</h3><p>A Gantt-style view of all tasks, grouped by project, by day, week or month, with filters for tags and progress.</p></div>
+        <div class="card"><h3>🔍 One search box</h3><p>Press Ctrl+K on any page to search bookmarks, tasks and notes together, and filter by <code>#tag</code>.</p></div>
+        <div class="card"><h3>🔒 Private by design</h3><p>A small Node.js service on <code>127.0.0.1</code> only. The pages load nothing from other sites; only the sites you bookmark are contacted, for their title and icon. Back up by copying a folder.</p></div>
+        <div class="card"><h3>🌐 Your language</h3><p>English, Cantonese (Hong Kong) and Traditional Chinese (Taiwan) built in. Add a language or change any translation in the browser.</p></div>
+        <div class="card"><h3>🪶 Zero dependencies</h3><p>No build step and nothing to install but Node.js. Start it with one double-click, or have it start with Windows.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Screenshots</h2>
+      <div class="shots">
+        <figure><img src="images/bookmarks.png" width="1440" height="900" loading="lazy" alt="Bookmark manager with folders, tags and letter icons"><figcaption>Bookmarks: folders, tags and a grid or list view.</figcaption></figure>
+        <figure><img src="images/notes.png" width="1440" height="900" loading="lazy" alt="Markdown note with a callout, a Mermaid diagram, a table and to-dos"><figcaption>Notes: Markdown with callouts, Mermaid diagrams, tables, to-dos and backlinks.</figcaption></figure>
+        <figure><img src="images/timeline.png" width="1440" height="900" loading="lazy" alt="Gantt-style timeline of tasks grouped by project"><figcaption>Timeline: every task on a calendar, grouped by project.</figcaption></figure>
+        <figure><img src="images/languages.png" width="1440" height="900" loading="lazy" alt="Languages page for adding a language or editing translations"><figcaption>Languages: add a language or change any translation in the browser.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Get started</h2>
+      <ol class="steps">
+        <li>Install <a href="https://nodejs.org">Node.js</a> (LTS).</li>
+        <li>Download the <a href="https://github.com/TIAWorkshop/Cockpit/releases/latest">latest release</a> and unzip it anywhere.</li>
+        <li>Double-click <code>scripts\start-bookmarks.cmd</code>, then open <code>http://127.0.0.1:8790/home</code>.</li>
+        <li>Optional: run <code>scripts\install-autostart.cmd</code> to start Cockpit with Windows.</li>
+      </ol>
+      <p>Step by step: <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/InstallGuide/en.md">install guide</a>. This Cockpit is a personal start page; it is not related to the Cockpit web console for Linux servers.</p>
+    </div>
+  </section>
+
+  <section lang="zh-Hant">
+    <div class="wrap">
+      <div class="zh">
+        <h2>中文簡介</h2>
+        <p>Cockpit 是一個在你自己電腦上執行的工作起點：<strong>書籤管理、Markdown 筆記、任務和時間軸（甘特圖）</strong>，一個地方搞定。免費、開放原始碼，不需要帳號和雲端，離線也能使用，資料就是你硬碟裡的普通檔案。介面支援英文、廣東話和台灣繁體中文，也可以自己新增語言。</p>
+        <p><a href="https://github.com/TIAWorkshop/Cockpit/releases/latest">下載最新版本</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/InstallGuide/zh-TW.md">安裝說明</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/zh-TW.md">使用說明（台灣）</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/zh-HK.md">使用說明（香港）</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Cockpit by <a href="https://github.com/TIAWorkshop">TIA Workshop</a> · Released under the <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+</body>
+</html>

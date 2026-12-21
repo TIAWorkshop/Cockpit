@@ -265,9 +265,9 @@ function renderTasks() {
   const doing = open.filter((x) => x.start <= TODAY && (!x.end || x.end > TODAY)).sort((a, b) => (a.end || "9").localeCompare(b.end || "9") || a.start.localeCompare(b.start));
   const soon = open.filter((x) => x.start > TODAY && x.start <= addDays(7)).sort((a, b) => a.start.localeCompare(b.start));
   const secs = [
-    ["overdue", t("⚠️ Overdue"), overdue, (x) => [t("{n} days overdue", { n: daysBetween(x.end, TODAY) }), "bad"]],
+    ["overdue", t("⚠️ Overdue"), overdue, (x) => [daysBetween(x.end, TODAY) === 1 ? t("1 day overdue") : t("{n} days overdue", { n: daysBetween(x.end, TODAY) }), "bad"]],
     ["due", t("⏰ Due today"), due, () => [t("Today"), "warn"]],
-    ["doing", t("▶️ In progress"), doing, (x) => [x.end ? t("{n} days left", { n: daysBetween(TODAY, x.end) }) : t("No end date"), ""]],
+    ["doing", t("▶️ In progress"), doing, (x) => [!x.end ? t("No end date") : daysBetween(TODAY, x.end) === 1 ? t("1 day left") : t("{n} days left", { n: daysBetween(TODAY, x.end) }), ""]],
     ["soon", t("⏭️ Starting within 7 days"), soon, (x) => [daysBetween(TODAY, x.start) === 1 ? t("Tomorrow") : t("In {n} days", { n: daysBetween(TODAY, x.start) }), ""]],
   ];
   const n = overdue.length + due.length + doing.length;
