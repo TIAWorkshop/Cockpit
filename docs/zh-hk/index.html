@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Built by tools/build-site.mjs: edit the texts there, not here -->
+<title>Cockpit：喺自己電腦行嘅工作起點，書籤管理、Markdown 筆記、Task 同時間表</title>
+<meta name="description" content="Cockpit 係一個免費、開放原始碼嘅工作起點，喺你自己部電腦度行：書籤管理、支援 Mermaid 圖表嘅 Markdown 筆記、Task 同甘特圖時間表。冇上網都用到，唔使帳戶、唔使雲端、零相依套件。">
+<meta name="keywords" content="書籤管理, 起始頁, 新分頁, Markdown 筆記, 筆記軟件, 待辦, Task, 時間表, 甘特圖, 本機, 離線, 私隱, 自架, Node.js, Windows, 香港">
+<link rel="canonical" href="https://tiaworkshop.github.io/Cockpit/zh-hk/">
+<link rel="alternate" hreflang="en" href="https://tiaworkshop.github.io/Cockpit/">
+<link rel="alternate" hreflang="zh-HK" href="https://tiaworkshop.github.io/Cockpit/zh-hk/">
+<link rel="alternate" hreflang="zh-TW" href="https://tiaworkshop.github.io/Cockpit/zh-tw/">
+<link rel="alternate" hreflang="x-default" href="https://tiaworkshop.github.io/Cockpit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cockpit">
+<meta property="og:locale" content="zh_HK">
+<meta property="og:title" content="Cockpit：喺自己電腦行嘅工作起點">
+<meta property="og:description" content="書籤、Markdown 筆記、Task 同時間表，一個地方搞掂。喺自己部電腦行，冇上網都用到，唔使帳戶。">
+<meta property="og:url" content="https://tiaworkshop.github.io/Cockpit/zh-hk/">
+<meta property="og:image" content="https://tiaworkshop.github.io/Cockpit/images/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Cockpit",
+  "inLanguage": "zh-HK",
+  "description": "Cockpit 係一個免費、開放原始碼嘅工作起點，喺你自己部電腦度行：書籤管理、支援 Mermaid 圖表嘅 Markdown 筆記、Task 同甘特圖時間表。冇上網都用到，唔使帳戶、唔使雲端、零相依套件。",
+  "applicationCategory": "ProductivityApplication",
+  "operatingSystem": "Windows",
+  "url": "https://tiaworkshop.github.io/Cockpit/zh-hk/",
+  "downloadUrl": "https://github.com/TIAWorkshop/Cockpit/releases/latest",
+  "codeRepository": "https://github.com/TIAWorkshop/Cockpit",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "image": "https://tiaworkshop.github.io/Cockpit/images/social-preview.png",
+  "screenshot": [
+    "https://tiaworkshop.github.io/Cockpit/images/zh-hk/home.png",
+    "https://tiaworkshop.github.io/Cockpit/images/zh-hk/notes.png",
+    "https://tiaworkshop.github.io/Cockpit/images/zh-hk/timeline.png"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<style>
+:root{--bg:#f6f7f9; --panel:#fff; --fg:#1f2328; --muted:#5b6470; --border:#e3e6ea; --accent:#3b82f6}
+@media (prefers-color-scheme:dark){ :root{--bg:#15171c; --panel:#20232a; --fg:#e6e8eb; --muted:#9aa3ae; --border:#323741} }
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans HK",sans-serif; line-height:1.65}
+a{color:var(--accent)}
+img{max-width:100%; height:auto}
+.wrap{max-width:1100px; margin:0 auto; padding:0 20px}
+header.hero{background:linear-gradient(135deg,#1e2430 0%,#2f3542 55%,#3b4a6b 100%); color:#fff; padding:20px 0 56px}
+.langs{display:flex; justify-content:flex-end; gap:6px; font-size:.9em; margin-bottom:36px}
+.langs a{color:#dfe5ee; text-decoration:none; padding:4px 10px; border-radius:6px; border:1px solid transparent}
+.langs a:hover{border-color:#ffffff40}
+.langs a[aria-current="page"]{background:#ffffff1f; border-color:#ffffff40; color:#fff}
+.hero h1{font-size:3.2em; margin:0 0 .15em; letter-spacing:-1px}
+.hero p.lead{font-size:1.35em; margin:0 0 .4em; color:#dfe5ee; max-width:760px}
+.hero p.sub{margin:0 0 1.6em; color:#b8c4d6; max-width:760px}
+.hero code{background:#ffffff1a; border-color:#ffffff30; color:#fff}
+.btns{display:flex; gap:12px; flex-wrap:wrap}
+.btn{display:inline-block; padding:11px 20px; border-radius:10px; text-decoration:none; font-weight:600}
+.btn.main{background:var(--accent); color:#fff}
+.btn.alt{background:#ffffff1a; color:#fff; border:1px solid #ffffff40}
+.hero img{display:block; width:100%; margin-top:40px; border-radius:12px; box-shadow:0 20px 60px #0008; border:1px solid #ffffff22}
+section{padding:56px 0 8px}
+h2{font-size:1.7em; margin:0 0 .6em}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px 20px}
+.card h3{margin:0 0 .3em; font-size:1.1em}
+.card p{margin:0; color:var(--muted); font-size:.95em}
+.shots{display:grid; gap:32px}
+figure{margin:0}
+figure img{display:block; width:100%; border-radius:10px; border:1px solid var(--border); box-shadow:0 8px 30px #0002}
+figcaption{color:var(--muted); font-size:.92em; margin-top:8px}
+ol.steps{padding-left:1.3em}
+ol.steps li{margin:.4em 0}
+code{background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-family:ui-monospace,Consolas,monospace; font-size:.9em}
+footer{padding:48px 0 40px; color:var(--muted); font-size:.92em}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav class="langs" aria-label="語言"><a href="../" hreflang="en" lang="en">English</a><a href="../zh-hk/" hreflang="zh-HK" lang="zh-HK" aria-current="page">中文（香港）</a><a href="../zh-tw/" hreflang="zh-TW" lang="zh-TW">中文（台灣）</a></nav>
+    <h1>Cockpit</h1>
+    <p class="lead">喺自己電腦行嘅工作起點：書籤、Markdown 筆記、Task 同時間表，一個地方搞掂。</p>
+    <p class="sub">免費、開放原始碼。喺你自己部電腦度行，冇上網都用到，唔使帳戶、唔使雲端、亦唔使 <code>npm install</code>。你嘅資料就係硬碟入面嘅普通檔案。</p>
+    <div class="btns">
+      <a class="btn main" href="https://github.com/TIAWorkshop/Cockpit/releases/latest">下載最新版本</a>
+      <a class="btn alt" href="https://github.com/TIAWorkshop/Cockpit">去 GitHub 睇</a>
+      <a class="btn alt" href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/zh-HK.md">使用說明</a>
+    </div>
+    <img src="../images/zh-hk/home.png" width="1440" height="900" alt="Cockpit 主頁：今日 Task、最近開過嘅筆記同快速記低">
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <h2>有咩功能</h2>
+      <div class="grid">
+        <div class="card"><h3>🔖 書籤管理</h3><p>Folder 可以拖嚟拖去、List 或者 Grid 檢視、標籤、顏色、自動攞網站標題同 Icon、一次揀幾個、可以 Undo、匯入匯出。</p></div>
+        <div class="card"><h3>📝 Markdown 筆記</h3><p>一篇筆記一個 <code>.md</code> 檔，放喺普通資料夾。即時預覽、<code>[[連結]]</code>、<code>#標籤</code>、附件、Mermaid 圖表、關係圖、今日筆記同垃圾桶。</p></div>
+        <div class="card"><h3>📌 Task</h3><p>任何筆記都可以變做 Task，有開始日期、結束日期同 Group。主頁會列出過咗期、今日到期同就嚟開始嘅 Task。</p></div>
+        <div class="card"><h3>📊 時間表</h3><p>甘特圖咁睇晒所有 Task，按 Group 分組，可以用日、星期或者月睇，亦可以按標籤同進度篩選。</p></div>
+        <div class="card"><h3>🔍 一個搜尋框</h3><p>任何一頁撳 Ctrl+K，就可以一齊搵書籤、Task 同筆記，用 <code>#標籤</code> 篩選。</p></div>
+        <div class="card"><h3>🔒 私隱優先</h3><p>只係一個喺 <code>127.0.0.1</code> 行嘅細 Node.js 服務。頁面唔會由其他網站載入任何嘢；只會聯絡你加咗書籤嘅網站，攞佢嘅標題同 Icon。備份就抄一個資料夾。</p></div>
+        <div class="card"><h3>🌐 你嘅語言</h3><p>內置英文、廣東話（香港）同繁體中文（台灣），亦可以喺瀏覽器自己加語言或者改任何翻譯。</p></div>
+        <div class="card"><h3>🪶 零相依套件</h3><p>唔使 build，除咗 Node.js 乜都唔使裝。撳兩下就開到，亦可以設定 Windows 開機自動行。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>截圖</h2>
+      <div class="shots">
+        <figure><img src="../images/zh-hk/bookmarks.png" width="1440" height="900" loading="lazy" alt="書籤管理：Folder、標籤同字母 Icon"><figcaption>書籤：Folder、標籤，可以用 Grid 或者 List 睇。</figcaption></figure>
+        <figure><img src="../images/zh-hk/notes.png" width="1440" height="900" loading="lazy" alt="Markdown 筆記：提示框、Mermaid 圖表、表格同待辦"><figcaption>筆記：Markdown 提示框、Mermaid 圖表、表格、待辦同反向連結。</figcaption></figure>
+        <figure><img src="../images/zh-hk/timeline.png" width="1440" height="900" loading="lazy" alt="按 Group 分組嘅 Task 甘特圖"><figcaption>時間表：所有 Task 排喺日曆上，按 Group 分組。</figcaption></figure>
+        <figure><img src="../images/zh-hk/languages.png" width="1440" height="900" loading="lazy" alt="語言頁：加語言或者改翻譯"><figcaption>語言：喺瀏覽器加語言或者改任何翻譯。</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>點樣開始</h2>
+      <ol class="steps">
+        <li>安裝 <a href="https://nodejs.org">Node.js</a>（LTS 版）。</li>
+        <li>下載<a href="https://github.com/TIAWorkshop/Cockpit/releases/latest">最新版本</a>，解壓去任何地方。</li>
+        <li>撳兩下 <code>scripts\start-bookmarks.cmd</code>，再開 <code>http://127.0.0.1:8790/home</code>。</li>
+        <li>想開機自動行：執行 <code>scripts\install-autostart.cmd</code>。</li>
+      </ol>
+      <p>詳細步驟：<a href="https://github.com/TIAWorkshop/Cockpit/blob/main/InstallGuide/zh-HK.md">安裝說明</a>。呢個 Cockpit 係個人工作起點，同 Linux 伺服器嘅 Cockpit 管理介面無關。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Cockpit 由 <a href="https://github.com/TIAWorkshop">TIA Workshop</a> 製作 · 以 <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/LICENSE">AGPL-3.0</a> 發佈 · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/CHANGELOG.md">更新記錄</a></div>
+</footer>
+</body>
+</html>

@@ -4,7 +4,7 @@ Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the fir
 
 ## Unreleased
 
-- README: screenshots at the top and a clearer English summary; a project website (GitHub Pages) in `docs/`, with screenshots made from invented demo data.
+- README: screenshots at the top and a clearer English summary; a project website (GitHub Pages) in `docs/` in English, 中文（香港） and 中文（台灣）, built by `tools/build-site.mjs`, with screenshots of each language made from invented demo data.
 - Home page: "1 day left" / "1 day overdue" instead of "1 days".
 - **User guide inside the pages**: a 📖 User guide button at the top right of every page shows the user guide in the page's language (English, 中文（香港）, 中文（台灣）), read from the local copy, so it works offline. Links to the user guide and install guide in the About dialog open there too, and code blocks are shown.
 

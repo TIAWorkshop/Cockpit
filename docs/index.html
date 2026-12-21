@@ -4,12 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<!-- Built by tools/build-site.mjs: edit the texts there, not here -->
 <title>Cockpit: local-first start page with bookmark manager, Markdown notes, tasks and timeline</title>
 <meta name="description" content="Cockpit is a free, open-source start page that runs on your own computer: a bookmark manager, Markdown notes with Mermaid diagrams, tasks and a Gantt-style timeline. Works offline, no account, no cloud, zero dependencies.">
-<meta name="keywords" content="start page, new tab page, bookmark manager, Markdown notes, note taking, to-do, task manager, timeline, Gantt, local-first, self-hosted, offline, privacy, Node.js, Windows, 書籤管理, 筆記, 待辦, 時間軸">
+<meta name="keywords" content="start page, new tab page, bookmark manager, Markdown notes, note taking, to-do, task manager, timeline, Gantt, local-first, self-hosted, offline, privacy, Node.js, Windows">
 <link rel="canonical" href="https://tiaworkshop.github.io/Cockpit/">
+<link rel="alternate" hreflang="en" href="https://tiaworkshop.github.io/Cockpit/">
+<link rel="alternate" hreflang="zh-HK" href="https://tiaworkshop.github.io/Cockpit/zh-hk/">
+<link rel="alternate" hreflang="zh-TW" href="https://tiaworkshop.github.io/Cockpit/zh-tw/">
+<link rel="alternate" hreflang="x-default" href="https://tiaworkshop.github.io/Cockpit/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Cockpit">
+<meta property="og:locale" content="en">
 <meta property="og:title" content="Cockpit: a local-first start page for your workday">
 <meta property="og:description" content="Bookmarks, Markdown notes, tasks and a timeline in one place. Runs on your own computer, works offline, no account.">
 <meta property="og:url" content="https://tiaworkshop.github.io/Cockpit/">
@@ -22,7 +28,8 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Cockpit",
-  "description": "A local-first start page for your workday: bookmark manager, Markdown notes, tasks and a timeline. Runs on your own computer, works offline.",
+  "inLanguage": "en",
+  "description": "Cockpit is a free, open-source start page that runs on your own computer: a bookmark manager, Markdown notes with Mermaid diagrams, tasks and a Gantt-style timeline. Works offline, no account, no cloud, zero dependencies.",
   "applicationCategory": "ProductivityApplication",
   "operatingSystem": "Windows",
   "url": "https://tiaworkshop.github.io/Cockpit/",
@@ -30,21 +37,35 @@
   "codeRepository": "https://github.com/TIAWorkshop/Cockpit",
   "license": "https://www.gnu.org/licenses/agpl-3.0.html",
   "image": "https://tiaworkshop.github.io/Cockpit/images/social-preview.png",
-  "screenshot": ["https://tiaworkshop.github.io/Cockpit/images/home.png", "https://tiaworkshop.github.io/Cockpit/images/notes.png", "https://tiaworkshop.github.io/Cockpit/images/timeline.png"],
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  "screenshot": [
+    "https://tiaworkshop.github.io/Cockpit/images/home.png",
+    "https://tiaworkshop.github.io/Cockpit/images/notes.png",
+    "https://tiaworkshop.github.io/Cockpit/images/timeline.png"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
 }
 </script>
 <style>
-:root{--bg:#f6f7f9; --panel:#fff; --fg:#1f2328; --muted:#5b6470; --border:#e3e6ea; --accent:#3b82f6; --dark:#2f3542}
+:root{--bg:#f6f7f9; --panel:#fff; --fg:#1f2328; --muted:#5b6470; --border:#e3e6ea; --accent:#3b82f6}
 @media (prefers-color-scheme:dark){ :root{--bg:#15171c; --panel:#20232a; --fg:#e6e8eb; --muted:#9aa3ae; --border:#323741} }
 *{box-sizing:border-box}
-body{margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,"Segoe UI","Noto Sans TC","Noto Sans HK",sans-serif; line-height:1.6}
+body{margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,"Segoe UI","Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans HK",sans-serif; line-height:1.65}
 a{color:var(--accent)}
+img{max-width:100%; height:auto}
 .wrap{max-width:1100px; margin:0 auto; padding:0 20px}
-header.hero{background:linear-gradient(135deg,#1e2430 0%,#2f3542 55%,#3b4a6b 100%); color:#fff; padding:64px 0 56px}
+header.hero{background:linear-gradient(135deg,#1e2430 0%,#2f3542 55%,#3b4a6b 100%); color:#fff; padding:20px 0 56px}
+.langs{display:flex; justify-content:flex-end; gap:6px; font-size:.9em; margin-bottom:36px}
+.langs a{color:#dfe5ee; text-decoration:none; padding:4px 10px; border-radius:6px; border:1px solid transparent}
+.langs a:hover{border-color:#ffffff40}
+.langs a[aria-current="page"]{background:#ffffff1f; border-color:#ffffff40; color:#fff}
 .hero h1{font-size:3.2em; margin:0 0 .15em; letter-spacing:-1px}
-.hero p.lead{font-size:1.35em; margin:0 0 .4em; color:#dfe5ee; max-width:720px}
-.hero p.sub{margin:0 0 1.6em; color:#b8c4d6; max-width:720px}
+.hero p.lead{font-size:1.35em; margin:0 0 .4em; color:#dfe5ee; max-width:760px}
+.hero p.sub{margin:0 0 1.6em; color:#b8c4d6; max-width:760px}
+.hero code{background:#ffffff1a; border-color:#ffffff30; color:#fff}
 .btns{display:flex; gap:12px; flex-wrap:wrap}
 .btn{display:inline-block; padding:11px 20px; border-radius:10px; text-decoration:none; font-weight:600}
 .btn.main{background:var(--accent); color:#fff}
@@ -56,30 +77,29 @@ h2{font-size:1.7em; margin:0 0 .6em}
 .card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px 20px}
 .card h3{margin:0 0 .3em; font-size:1.1em}
 .card p{margin:0; color:var(--muted); font-size:.95em}
-.shots{display:grid; gap:28px}
+.shots{display:grid; gap:32px}
 figure{margin:0}
 figure img{display:block; width:100%; border-radius:10px; border:1px solid var(--border); box-shadow:0 8px 30px #0002}
 figcaption{color:var(--muted); font-size:.92em; margin-top:8px}
 ol.steps{padding-left:1.3em}
 ol.steps li{margin:.4em 0}
 code{background:var(--panel); border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-family:ui-monospace,Consolas,monospace; font-size:.9em}
-.zh{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:22px 24px}
-.zh h2{margin-top:0}
 footer{padding:48px 0 40px; color:var(--muted); font-size:.92em}
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
+    <nav class="langs" aria-label="Language"><a href="./" hreflang="en" lang="en" aria-current="page">English</a><a href="zh-hk/" hreflang="zh-HK" lang="zh-HK">中文（香港）</a><a href="zh-tw/" hreflang="zh-TW" lang="zh-TW">中文（台灣）</a></nav>
     <h1>Cockpit</h1>
     <p class="lead">A local-first start page for your workday: bookmarks, Markdown notes, tasks and a timeline, in one place.</p>
-    <p class="sub">Free and open source. It runs on your own computer, works offline, and needs no account, no cloud and no <code style="background:#ffffff1a;border-color:#ffffff30;color:#fff">npm install</code>. Your data stays as ordinary files on your disk.</p>
+    <p class="sub">Free and open source. It runs on your own computer, works offline, and needs no account, no cloud and no <code>npm install</code>. Your data stays as ordinary files on your disk.</p>
     <div class="btns">
       <a class="btn main" href="https://github.com/TIAWorkshop/Cockpit/releases/latest">Download the latest release</a>
       <a class="btn alt" href="https://github.com/TIAWorkshop/Cockpit">View on GitHub</a>
       <a class="btn alt" href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/en.md">User guide</a>
     </div>
-    <img src="images/home.png" width="1440" height="900" alt="Cockpit Home page: today's tasks, recently opened notes and a quick note box">
+    <img src="images/home.png" width="1440" height="900" alt="Cockpit Home page: today&#39;s tasks, recently opened notes and a quick note box">
   </div>
 </header>
 
@@ -124,22 +144,10 @@ footer{padding:48px 0 40px; color:var(--muted); font-size:.92em}
       <p>Step by step: <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/InstallGuide/en.md">install guide</a>. This Cockpit is a personal start page; it is not related to the Cockpit web console for Linux servers.</p>
     </div>
   </section>
-
-  <section lang="zh-Hant">
-    <div class="wrap">
-      <div class="zh">
-        <h2>中文簡介</h2>
-        <p>Cockpit 是一個在你自己電腦上執行的工作起點：<strong>書籤管理、Markdown 筆記、任務和時間軸（甘特圖）</strong>，一個地方搞定。免費、開放原始碼，不需要帳號和雲端，離線也能使用，資料就是你硬碟裡的普通檔案。介面支援英文、廣東話和台灣繁體中文，也可以自己新增語言。</p>
-        <p><a href="https://github.com/TIAWorkshop/Cockpit/releases/latest">下載最新版本</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/InstallGuide/zh-TW.md">安裝說明</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/zh-TW.md">使用說明（台灣）</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/UserGuide/zh-HK.md">使用說明（香港）</a></p>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    Cockpit by <a href="https://github.com/TIAWorkshop">TIA Workshop</a> · Released under the <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/CHANGELOG.md">Changelog</a>
-  </div>
+  <div class="wrap">Cockpit by <a href="https://github.com/TIAWorkshop">TIA Workshop</a> · Released under the <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/LICENSE">AGPL-3.0</a> · <a href="https://github.com/TIAWorkshop/Cockpit/blob/main/CHANGELOG.md">Changelog</a></div>
 </footer>
 </body>
 </html>
