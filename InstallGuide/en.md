@@ -41,7 +41,7 @@ Formerly MyBookmarks; some file names still use "bookmark", e.g. `bookmark-serve
 
 - Bookmarks: `bookmarks.json`
 - Notes and attachments: `notes` folder
-- Page settings (group order, note order, tag colours): `settings.json`
+- Page settings (group order, note order, tag colours, world clock): `settings.json`
 - Languages you added or changed: `languages` folder (created when you first add or change one)
 - Automatic backups: `backups` folder (created by the service)
 

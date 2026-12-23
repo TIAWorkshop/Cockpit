@@ -2,6 +2,10 @@
 
 Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the first release of 2026.
 
+## Unreleased
+
+- **World clock** in the top bar of every page: the time with the flag of the place. Click it to choose time zones by city or country, order them and name them. With two or more, it rolls to the next one every 10 seconds or with the › button, and pointing at it lists them all with the date and the difference from this computer. Works offline: a table of time zones by country (IANA) and a flag font (Twemoji) are included; restart the service after updating.
+
 ## v0.26.7
 
 - **User guide inside the pages**: a 📖 User guide button at the top right of every page shows the user guide in the page's language (English, 中文（香港）, 中文（台灣）), read from the local copy, so it works offline. Links to the user guide and install guide in the About dialog open there too, and code blocks are shown.

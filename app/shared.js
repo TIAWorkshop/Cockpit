@@ -299,7 +299,7 @@ const CSS = `
 `;
 let pal = null, data = null, loading = null, items = [], sel = 0, opts = {};
 
-function el(tag, props = {}, ...kids) {
+export function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
@@ -582,5 +582,7 @@ export function initPalette(o = {}) {
     const info = el("button", { type: "button", class: "mb-about", title: t("About Cockpit (README, GitHub)"), "aria-label": t("About Cockpit"), text: "!", onclick: () => openAbout() });
     nav.append(guide, info);
     new MutationObserver(() => { if (nav.lastElementChild !== info || info.previousElementSibling !== guide) nav.append(guide, info); }).observe(nav, { childList: true });
+    // the world clock. Loaded on its own: if it cannot be read (files updated, service not restarted yet), the page still works
+    import("/clock.js").then((m) => m.initClock(nav)).catch((e) => console.warn("World clock:", e));
   }
 }

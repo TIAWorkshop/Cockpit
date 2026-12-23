@@ -1,6 +1,6 @@
 // Language pack check: node tools/i18n-check.mjs [lang]        (no lang: every folder in app/i18n/)
 // The source text in the code is English; app/i18n/<lang>/*.json map "English → translation".
-// 1. Every key used by t("…") in a page (and in shared.js) has a translation
+// 1. Every key used by t("…") in a page (and in shared.js, clock.js) has a translation
 // 2. Text, title, placeholder, aria-label and alt hard-coded in the HTML (outside script / style) have a translation
 // 3. No Chinese string literals are left in the scripts (a line marked "i18n-ok" is exempt: folder names, language names…)
 // 4. {placeholder} names are the same in a key and its translation
@@ -43,7 +43,7 @@ function scanScript(code) {
 const sharedKeys = (() => {
   // the modules every page loads: their texts are in common.json
   const all = [];
-  for (const file of ["shared.js", "i18n.js"]) {
+  for (const file of ["shared.js", "i18n.js", "clock.js"]) {
     const { keys, chinese } = scanScript(readFileSync(join(ROOT, file), "utf8"));
     report(file + ": Chinese string literals", chinese);
     all.push(...keys);
@@ -100,7 +100,7 @@ for (const LANG of LANGS) {
   const common = loadPack("common");
   const usedCommon = new Set(sharedKeys.map(norm));
   // shared.js is used by every page: its keys must be in common.json
-  report(`shared.js: no translation in i18n/${LANG}/common.json`, sharedKeys.filter((k) => !common.has(norm(k))).map((k) => JSON.stringify(k)));
+  report(`shared.js, i18n.js, clock.js: no translation in i18n/${LANG}/common.json`, sharedKeys.filter((k) => !common.has(norm(k))).map((k) => JSON.stringify(k)));
   for (const [name, { file, keys }] of Object.entries(pageKeys)) {
     const own = loadPack(name);
     const used = new Set(keys.map(norm));

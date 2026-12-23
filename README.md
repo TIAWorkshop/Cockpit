@@ -29,7 +29,7 @@ Cockpit 是一個在你自己電腦上執行的小型 Node.js 服務（只限 `1
 | 📝 **筆記** `/notes` | Markdown 筆記（一篇一個 `.md` 檔，放在普通資料夾）、即時預覽、`[[連結]]`、`#標籤`、圖片與文件附件、Mermaid 圖表、關聯圖、今日筆記、垃圾桶（可以還原）、分頁、列印／存成 PDF。筆記可以轉為任務，也可以轉回筆記。 |
 | 📊 **時間軸** `/timeline` | 所有任務的甘特圖，依群組分組；日／週／月比例、完成狀態篩選、標籤篩選、自訂群組順序。 |
 
-每個頁面都可以按 **Ctrl+K**，用一個搜尋框找書籤、任務和筆記（用 `#標籤` 篩選）。介面語言：英文、廣東話（zh-HK）和台灣繁體中文（zh-TW）；在**語言頁**（`/languages`）可以自己新增語言或修改任何翻譯，不需要更動程式。
+每個頁面都可以按 **Ctrl+K**，用一個搜尋框找書籤、任務和筆記（用 `#標籤` 篩選）。上方有世界時鐘，可以選擇多個時區。介面語言：英文、廣東話（zh-HK）和台灣繁體中文（zh-TW）；在**語言頁**（`/languages`）可以自己新增語言或修改任何翻譯，不需要更動程式。
 
 ### 需求
 
@@ -57,7 +57,7 @@ Cockpit 是一個在你自己電腦上執行的小型 Node.js 服務（只限 `1
 |---|---|
 | `bookmarks.json` | 書籤和資料夾 |
 | `notes/` | 筆記、任務、附件（`.md` 檔） |
-| `settings.json` | 頁面設定（群組順序、筆記順序、標籤顏色） |
+| `settings.json` | 頁面設定（群組順序、筆記順序、標籤顏色、世界時鐘） |
 | `languages/` | 你新增的語言和修改過的翻譯 |
 | `backups/` | `bookmarks.json` 的自動備份 |
 
@@ -76,14 +76,14 @@ Cockpit 是一個在你自己電腦上執行的小型 Node.js 服務（只限 `1
 - 網站標題和圖示由本機服務直接向該網站取得（不經過 Google 之類的第三方）；取不到圖示時，會使用本機產生的字母圖示。
 - 你在筆記裡自己寫的網路圖片（`![](https://…)`）會由瀏覽器向該網站載入。
 - **沒有登入機制**：同一台電腦上的其他程式和其他 Windows 使用者都連得到這個服務。請只在自己一個人使用的電腦上使用，不要在共用電腦或遠端桌面伺服器上使用。
-- 第三方程式碼放在 `app/vendor/`（不使用 CDN）：CodeMirror 6 和 Mermaid 12，版本與授權在 `app/vendor/` 裡。
+- 第三方程式碼放在 `app/vendor/`（不使用 CDN）：CodeMirror 6、Mermaid 12 和國旗字型，版本與授權在 `app/vendor/` 裡。
 
 ### 授權
 
 Copyright (C) 2026 TIA Workshop <alextamly@live.hk>
 
 以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）發佈：可以自由使用、修改和再散布；但散布修改過的版本，或把它放上網路供人使用時，都必須以相同的授權公開原始碼。
-`app/vendor/` 裡的 CodeMirror 和 Mermaid 是 MIT 授權，依照它們各自的授權檔。
+`app/vendor/` 裡的 CodeMirror 和 Mermaid 是 MIT 授權，依照它們各自的授權檔。國旗字型的圖案來自 [Twemoji](https://github.com/jdecked/twemoji)（© Twitter, Inc 及其他貢獻者，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。時區與國家的對照來自 IANA 時區資料庫（公有領域）。
 
 ---
 
@@ -100,7 +100,7 @@ Cockpit runs as a tiny Node.js service on your own computer (`127.0.0.1` only) a
 | 📝 **Notes** `/notes` | Markdown notes (one `.md` file per note, in ordinary folders) with live preview, `[[wiki links]]`, `#tags`, image & document attachments, Mermaid diagrams, link graph, daily note, trash with restore, tabs, print / save as PDF. A note can be converted to a task and back. |
 | 📊 **Timeline** `/timeline` | Gantt-style view of all tasks, grouped by *Group*, with day / week / month scale, done filter, tag filter and custom group order. |
 
-Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (use `#tag` to filter). UI languages: English, Cantonese (zh-HK) and Traditional Chinese for Taiwan (zh-TW); on the **Languages page** (`/languages`) you can add a language of your own or change any translation, without touching the program.
+Everywhere: **Ctrl+K** opens one search box across bookmarks, tasks and notes (use `#tag` to filter). The top bar has a world clock for the time zones you choose. UI languages: English, Cantonese (zh-HK) and Traditional Chinese for Taiwan (zh-TW); on the **Languages page** (`/languages`) you can add a language of your own or change any translation, without touching the program.
 
 ### Requirements
 
@@ -128,7 +128,7 @@ The program itself is in `app/` (service, pages, language packs); the start / st
 |---|---|
 | `bookmarks.json` | Bookmarks and folders |
 | `notes/` | Notes, tasks and attachments (`.md` files) |
-| `settings.json` | Page settings (group order, note order, tag colours) |
+| `settings.json` | Page settings (group order, note order, tag colours, world clock) |
 | `languages/` | Languages you added and translations you changed |
 | `backups/` | Automatic backups of `bookmarks.json` |
 
@@ -147,11 +147,11 @@ Replace the program files with the new version (ZIP or `git pull`), then **resta
 - Site titles and icons are fetched by the local service directly from the site itself (not through Google or any other third party). If no icon can be fetched, a letter icon is generated locally.
 - Remote images that you embed in a note yourself (`![](https://…)`) are loaded by your browser from that site.
 - **There is no sign-in**: other programs and other Windows users on the same computer can reach the service. Use it only on a computer that you alone use, not on a shared computer or a remote desktop server.
-- Third-party code is vendored (no CDN): CodeMirror 6 and Mermaid 12, see `app/vendor/` for versions and licenses.
+- Third-party code is vendored (no CDN): CodeMirror 6, Mermaid 12 and a flag font, see `app/vendor/` for versions and licenses.
 
 ### License
 
 Copyright (C) 2026 TIA Workshop <alextamly@live.hk>
 
 Released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0): you may use, modify and redistribute it, but if you distribute a modified version or make it available to users over a network, you must publish its source code under the same license.
-CodeMirror and Mermaid in `app/vendor/` are MIT-licensed and remain under their own license files.
+CodeMirror and Mermaid in `app/vendor/` are MIT-licensed and remain under their own license files. The flag font contains art from [Twemoji](https://github.com/jdecked/twemoji) (© Twitter, Inc and other contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The list of time zones by country comes from the IANA time zone database (public domain).

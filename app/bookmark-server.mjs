@@ -717,10 +717,10 @@ const server = createServer(async (req, res) => {
     }
     // CodeMirror for the Notes page (only this one file is allowed; this is not a general static file server)
     // Language packs: /i18n.js and /i18n/<lang>/<file>.json (only this pattern, so it cannot escape the folder)
-    // Module shared by the pages (Ctrl+K search, tags, recently opened)
-    if (req.method === "GET" && url.pathname === "/shared.js") {
-      try { return send(res, 200, await readFile(join(HERE, "shared.js")), "text/javascript; charset=utf-8"); }
-      catch { return send(res, 404, "shared.js not found", "text/plain; charset=utf-8"); }
+    // Module shared by the pages (Ctrl+K search, tags, recently opened), the world clock and its time zones
+    if (req.method === "GET" && ["/shared.js", "/clock.js", "/timezones.js"].includes(url.pathname)) {
+      try { return send(res, 200, await readFile(join(HERE, url.pathname.slice(1))), "text/javascript; charset=utf-8"); }
+      catch { return send(res, 404, url.pathname + " not found", "text/plain; charset=utf-8"); }
     }
     // "!" About: the README shown inside the pages
     if (req.method === "GET" && url.pathname === "/readme") {
@@ -784,10 +784,10 @@ const server = createServer(async (req, res) => {
       }
       return send(res, 405, { ok: false, ...E("method_not_supported") });
     }
-    // Third-party libraries: only whitelisted files (codemirror, mermaid)
-    const VENDOR = { "/vendor/codemirror.js": "codemirror.js", "/vendor/mermaid.min.js": "mermaid.min.js" };
+    // Third-party libraries: only whitelisted files (codemirror, mermaid, the flag font)
+    const VENDOR = { "/vendor/codemirror.js": "codemirror.js", "/vendor/mermaid.min.js": "mermaid.min.js", "/vendor/twemoji-country-flags.woff2": "twemoji-country-flags.woff2" };
     if (req.method === "GET" && VENDOR[url.pathname]) {
-      try { return send(res, 200, await readFile(join(HERE, "vendor", VENDOR[url.pathname])), "text/javascript; charset=utf-8"); }
+      try { return send(res, 200, await readFile(join(HERE, "vendor", VENDOR[url.pathname])), url.pathname.endsWith(".woff2") ? "font/woff2" : "text/javascript; charset=utf-8"); }
       catch { return send(res, 404, url.pathname + " not found", "text/plain; charset=utf-8"); }
     }
     if (req.method === "GET" && url.pathname === "/api/health") return send(res, 200, { ok: true, service: "mybookmarks", version: 2 });

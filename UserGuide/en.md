@@ -18,6 +18,7 @@ Cockpit has four pages; switch between them with the bar at the top. A fifth, La
 
 - **Search: Ctrl+K** (or the 🔍 box in the top bar). One box searches bookmarks, tasks and notes. Type `#tag` to filter by tag, e.g. `#TIA voucher`. ↑ ↓ to choose, Enter to open, Ctrl+Enter to open a note in a new browser tab, Esc to close. With nothing typed it lists what you opened recently.
 - **Language**: the picker at the top right (English, 中文（香港）, 中文（台灣）, and any language you added). The choice is remembered per browser. Its last entry, **✏️ Add / edit languages…**, opens the Languages page (see below).
+- **World clock**: the time in the top bar, with the flag of the place. Click it to choose places (search a city or country), put them in order, or give them your own names. With two or more, it moves to the next one every 10 seconds; **›** moves on at once, and pointing at the clock lists them all with their date and the hours ahead of or behind this computer. Daylight saving is handled by the browser, and it all works without internet. In a narrow window the name of the place, and then the clock, is left out.
 - **📖 User guide**: the button at the top right shows this guide inside the page, in English, 中文（香港） or 中文（台灣）; it also works without internet.
 - **About**: the round button at the top right shows the version and this project's README.
 - **Saving is automatic.** A dot shows the state: 🟢 Saved, 🟡 Saving, 🔴 Not saved (the local service is not running; it retries by itself once the service is back).

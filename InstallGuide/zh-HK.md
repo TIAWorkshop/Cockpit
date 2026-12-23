@@ -41,7 +41,7 @@
 
 - 書籤：`bookmarks.json`
 - 筆記、附件：`notes` 資料夾
-- 頁面設定（Group 次序、筆記次序、標籤顏色）：`settings.json`
+- 頁面設定（Group 次序、筆記次序、標籤顏色、世界時鐘）：`settings.json`
 - 你加過或者改過嘅語言：`languages` 資料夾（第一次加或者改嘅時候先會建立）
 - 自動備份：`backups` 資料夾（服務會自己建立）
 
