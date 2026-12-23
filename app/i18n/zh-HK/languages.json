@@ -89,5 +89,6 @@
   "This text is too long ({n} characters at most)": "呢句太長（最多 {n} 個字元）",
   "The last change is not saved yet, so this was not done. Make sure the local service is running, then try again.": "最後嘅改動未儲存到，所以冇做到。請確認本機服務開咗，再試一次。",
   "This language was also changed in another tab or window. Those changes are shown here now.": "呢個語言喺另一個分頁或者視窗都改過。嗰啲改動而家喺呢度都顯示咗。",
-  "{n} texts were not saved: the local service refused them.": "有 {n} 項冇儲存到：本機服務拒絕咗。"
+  "{n} texts were not saved: the local service refused them.": "有 {n} 項冇儲存到：本機服務拒絕咗。",
+  "Backup page": "備份頁"
 }

@@ -146,7 +146,27 @@ Your languages and changes are stored in the `languages` folder, so updating the
 
 ## Your data and backups
 
-Everything is stored as files at the top level of the Cockpit folder: `bookmarks.json`, the `notes` folder, `settings.json` and, if you added or changed a language, the `languages` folder. To back up or move to another computer, copy those. `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
+Everything is stored as files at the top level of the Cockpit folder: `bookmarks.json`, the `notes` folder, `settings.json` and, if you added or changed a language, the `languages` folder. To move to another computer, copy those.
+
+**💾 Backup** (the round button at the top right, or <http://127.0.0.1:8790/backup>)
+
+- **What is in it**: one ZIP file with your bookmarks, notes and attachments, page settings and languages. What is in Trash is not included.
+- **Automatic backup** is on from the start: every day at 09:00, keeping the newest 14. You can turn it off, change the time and the number, or choose another folder with **Choose…**, such as one on a second disk or a USB drive. Cockpit has to be running; a backup that was missed is made the next time it starts.
+- **Back up now** makes one at once. **Open folder** shows the ZIP files in File Explorer.
+- **Restore** puts everything back as it was in that backup. The present state is backed up first (marked "Before a restore"; the newest 3 are kept), and files that the backup does not have are moved to Trash, so you can always go back.
+- **A red dot on 💾** means the last backup failed or none was made for more than two days. The page says why.
+- **Log** (the link at the top of the Backup page, or **!** → 📋 Log): what Cockpit did and when, and why something failed. The **Action** filter shows only backups, restores, changed settings, starts of the service or errors. It is in English; the newest 1000 entries are kept in `logs/activity.json`.
+
+**Saving backups on the network** (a shared folder on another computer, a NAS or a company server). Cockpit does not connect to a network itself: connect the folder in Windows as a network drive first.
+
+1. Open File Explorer and click **This PC**.
+2. Click **⋯** (See more) at the top, then **Map network drive**.
+3. Choose a drive letter, for example `Z:`, and enter the shared folder, for example `\\server\share`. Tick **Reconnect at sign-in**, then click **Finish**. Windows may ask for the user name and password of that folder.
+4. On the Backup page click **Choose…**, pick `Z:\` and a folder on it, then **Use this folder**.
+
+Give each computer a folder of its own: Cockpit deletes the oldest backups in the folder it uses. If the drive is not connected when a backup is due, the backup fails, 💾 shows a red dot, and Cockpit tries again every 30 minutes.
+
+In addition, `backups` holds automatic copies of `bookmarks.json`, made before it is changed (at most one every 10 minutes; the newest 30 are kept). See the README for details.
 
 ## If something is wrong
 

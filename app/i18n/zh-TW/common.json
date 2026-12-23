@@ -94,5 +94,9 @@
   "Brisbane": "布里斯本",
   "Adelaide": "阿得雷德",
   "Perth": "伯斯",
-  "Auckland": "奧克蘭"
+  "Auckland": "奧克蘭",
+  "Backup": "備份",
+  "Backup needs attention": "備份有問題，請查看",
+  "Log": "紀錄",
+  "What Cockpit did, and when": "Cockpit 何時做過什麼"
 }

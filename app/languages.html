@@ -205,10 +205,10 @@ async function api(method, path, body) {
 
 // ── What a translation must keep from its English text (the local service checks the same when it saves) ──
 const LANG_RE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;
-const FILES = ["common", "bookmarks", "home", "notes", "timeline", "languages", "server"];
+const FILES = ["common", "bookmarks", "home", "notes", "timeline", "languages", "backup", "server"];
 const SECTION = {
   common: t("Shared by every page"), bookmarks: t("Bookmarks page"), home: t("Home page"), notes: t("Notes page"),
-  timeline: t("Timeline page"), languages: t("Languages page"), server: t("Error messages of the local service"),
+  timeline: t("Timeline page"), languages: t("Languages page"), backup: t("Backup page"), server: t("Error messages of the local service"),
 };
 const placeholdersOf = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");   // Mermaid samples (texts starting with ```) use { } as diagram syntax and are not checked
 const TAG = /<\/?[a-zA-Z][^>]*>/g;

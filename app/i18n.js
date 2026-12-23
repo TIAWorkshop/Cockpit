@@ -25,7 +25,8 @@ export const LANGS = await (async () => {
 })();
 /** Replace the list: the Languages page calls this after a language was added, renamed or removed, then builds the picker again */
 export function setLangs(list) { for (const k of Object.keys(LANGS)) delete LANGS[k]; Object.assign(LANGS, asLangs(list)); }
-const PAGES = { "/": "bookmarks", "/bookmark-v2.html": "bookmarks", "/notes": "notes", "/notes.html": "notes", "/home": "home", "/home.html": "home", "/timeline": "timeline", "/timeline.html": "timeline", "/languages": "languages", "/languages.html": "languages" };
+const PAGES = { "/": "bookmarks", "/bookmark-v2.html": "bookmarks", "/notes": "notes", "/notes.html": "notes", "/home": "home", "/home.html": "home", "/timeline": "timeline", "/timeline.html": "timeline", "/languages": "languages", "/languages.html": "languages", "/backup": "backup", "/backup.html": "backup", "/log": "backup", "/log.html": "backup" };
+// The Log page (/log) is in English only; only its top bar is translated, with the texts of the Backup page
 const FILES = ["common", PAGES[location.pathname]].filter(Boolean);   // the page's own file is loaded last, so it wins
 const SOURCE = "en";      // language of the source text (the keys): no language pack to load
 const DEFAULT = "en";     // first visit (no language chosen yet) uses English; a choice made in the language picker is remembered

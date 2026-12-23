@@ -15,6 +15,8 @@ import { spawn } from "node:child_process";
 import { realpath } from "node:fs/promises";
 import { dirname, join, resolve, sep, relative } from "node:path";
 import { createHash } from "node:crypto";
+import { createBackups } from "./backup.mjs";
+import { createLog } from "./log.mjs";
 
 const PORT = Number(process.env.PORT) || 8790;
 const HOST = "127.0.0.1";
@@ -25,10 +27,12 @@ const NOTES_PAGE = join(HERE, "notes.html");
 const TIMELINE_PAGE = join(HERE, "timeline.html");
 const HOME_PAGE = join(HERE, "home.html");
 const LANG_PAGE = join(HERE, "languages.html");
+const BACKUP_PAGE = join(HERE, "backup.html");
+const LOG_PAGE = join(HERE, "log.html");
 const I18N_DIR = join(HERE, "i18n");               // language packs that come with the program
 const USER_I18N = join(ROOT, "languages");         // the user's own languages and changed translations (data, like bookmarks.json)
 const LANG_RE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;  // a language code such as ja, fr, pt-BR: also the only folder names read or written
-const LANG_FILES = ["common", "bookmarks", "home", "notes", "timeline", "languages", "server"];   // one json per page, plus server.json (error codes)
+const LANG_FILES = ["common", "bookmarks", "home", "notes", "timeline", "languages", "backup", "server"];   // one json per page, plus server.json (error codes)
 // Notes folder (like an Obsidian vault: one .md file = one note); NOTES_DIR can point to your existing vault
 const NOTES = resolve(process.env.NOTES_DIR || join(ROOT, "notes"));
 const MAX_NOTE = 5 * 1024 * 1024;
@@ -95,6 +99,18 @@ const ERRORS = {
   language_not_found:               "Language not found",
   language_exists:                  "A language with this code already exists",
   language_conflict:                "The language was changed somewhere else",
+  backup_busy:                      "A backup or restore is already running",
+  backup_nothing:                   "There is nothing to back up yet",
+  backup_failed:                    "The backup could not be made",
+  backup_too_large:                 "Too much for one ZIP file (4 GB or 65,535 files at most)",
+  backup_not_found:                 "Backup not found",
+  backup_damaged:                   "This backup is damaged or is not a Cockpit backup. Nothing was changed",
+  restore_failed:                   "Restoring stopped halfway. The state before it was backed up first: restore that backup to go back",
+  backup_settings_invalid:          "Invalid backup settings",
+  backup_folder_invalid:            "Enter the full path with its drive letter, for example D:\\Backup. For a network folder, first connect it in Windows as a network drive (see the user guide)",
+  backup_folder_inside:             "Choose a folder outside the notes and languages folders",
+  backup_folder_unreadable:         "Cannot open this folder",
+  backup_folder_unusable:           "Cannot write to this folder",
 };
 /** Fields for an error response: send(res, 404, { ok: false, ...E("note_not_found") }) */
 const E = (code) => ({ code, error: ERRORS[code] });
@@ -669,6 +685,9 @@ async function handleNotes(req, res, url) {
   return send(res, 404, { ok: false, ...E("unknown_path") });
 }
 
+const log = createLog(join(ROOT, "logs", "activity.json"));   // log.add(action, message, ok): see log.mjs
+const backups = createBackups({ log, paths: { DATA, SETTINGS, NOTES, LANGS: USER_I18N, HOME: BACKUP_DIR }, writeBookmarks: (data) => writeData(data), validData, httpError, notesMustExist: !!process.env.NOTES_DIR });
+
 // ───────── HTTP server ─────────
 // Only accept requests from pages served by this service:
 //  - Host must be 127.0.0.1 / localhost (prevents DNS rebinding)
@@ -706,7 +725,9 @@ const server = createServer(async (req, res) => {
       : url.pathname === "/notes" || url.pathname === "/notes.html" ? NOTES_PAGE
       : url.pathname === "/timeline" || url.pathname === "/timeline.html" ? TIMELINE_PAGE
       : url.pathname === "/home" || url.pathname === "/home.html" ? HOME_PAGE
-      : url.pathname === "/languages" || url.pathname === "/languages.html" ? LANG_PAGE : null;
+      : url.pathname === "/languages" || url.pathname === "/languages.html" ? LANG_PAGE
+      : url.pathname === "/backup" || url.pathname === "/backup.html" ? BACKUP_PAGE
+      : url.pathname === "/log" || url.pathname === "/log.html" ? LOG_PAGE : null;
     const isPage = !!pageFile;
     // The pages themselves must also work when opened from the address bar (Sec-Fetch-Site: none)
     if (!trusted(req) && !(isPage && HOSTS.has(req.headers.host))) return send(res, 403, { ok: false, ...E("origin_not_allowed") });
@@ -794,6 +815,28 @@ const server = createServer(async (req, res) => {
 
     if (url.pathname.startsWith("/api/note") || ["/api/folder", "/api/folder/move", "/api/attachment", "/api/file", "/api/trash", "/api/trash/file", "/api/trash/restore", "/api/open"].includes(url.pathname)) return await handleNotes(req, res, url);
 
+    if (url.pathname === "/api/log" && req.method === "GET") return send(res, 200, { ok: true, entries: await log.list() });
+
+    // Backups (backup.mjs): what the Backup page shows, its choices, make one now, restore one, show the folder
+    if (url.pathname === "/api/backup" || url.pathname.startsWith("/api/backup/")) {
+      const what = req.method + " " + url.pathname.slice("/api/backup".length);
+      if (what === "GET ") return send(res, 200, { ok: true, ...(await backups.info()) });
+      if (what === "GET /status") return send(res, 200, { ok: true, ...(await backups.status()) });
+      if (req.headers["x-mybookmarks"] !== "1") return send(res, 403, { ok: false, ...E("missing_header") });
+      if (what === "GET /folders") return send(res, 200, { ok: true, ...(await backups.folders((url.searchParams.get("path") || "").slice(0, 400))) });
+      if (req.method === "GET") return send(res, 404, { ok: false, ...E("unknown_path") });
+      if (what === "PUT ") return send(res, 200, { ok: true, ...(await backups.configure(await readJsonBody(req, 8 * 1024))) });
+      if (what === "POST /run") return send(res, 200, { ok: true, last: await backups.run("manual") });
+      if (what === "POST /restore") return send(res, 200, { ok: true, ...(await backups.restore((await readJsonBody(req, 8 * 1024))?.name)) });
+      if (what === "POST /open") {
+        const child = spawn("explorer.exe", [await backups.folder()], { detached: true, stdio: "ignore", windowsHide: false });
+        child.on("error", () => {});
+        child.unref();
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 405, { ok: false, ...E("method_not_supported") });
+    }
+
     // Page settings: one small JSON object
     if (url.pathname === "/api/settings") {
       if (req.method === "GET") {
@@ -847,6 +890,7 @@ const server = createServer(async (req, res) => {
     // Known errors are logged as one line (with the underlying detail); unexpected ones with their stack trace
     const known = e.code && ERRORS[e.code];
     console.error(known ? `${e.code}: ${e.message}${e.detail ? " (" + e.detail + ")" : ""}` : e);
+    if (!known) log.add("error", `${req.method} ${String(req.url).split("?")[0]}: ${e.message}`, false);
     if (!res.headersSent) send(res, e.status || 500, { ok: false, ...(known ? E(e.code) : { code: "internal", error: e.message }), ...(e.detail ? { detail: e.detail } : {}) });
   }
 });
@@ -856,6 +900,8 @@ server.listen(PORT, HOST, () => {
   console.log(`Bookmarks: ${DATA}`);
   console.log(`Notes:     ${NOTES}`);
   console.log("Close this window or press Ctrl+C to stop.");
+  log.add("service", `Started on port ${PORT} (Node ${process.versions.node})`);
+  backups.start();
 }).on("error", (e) => {
   console.error(e.code === "EADDRINUSE" ? `Port ${PORT} is already in use (the service may already be running). Set PORT=xxxx to use another port.` : e.message);
   process.exit(1);

@@ -36,5 +36,17 @@
   "invalid_language_code": "語言代碼唔啱",
   "language_not_found": "搵唔到呢個語言",
   "language_exists": "已經有呢個代碼嘅語言",
-  "language_conflict": "呢個語言喺其他地方改咗"
+  "language_conflict": "呢個語言喺其他地方改咗",
+  "backup_busy": "已經做緊備份或者還原",
+  "backup_nothing": "未有嘢可以備份",
+  "backup_failed": "備份失敗",
+  "backup_too_large": "資料太大，一個 ZIP 放唔落（最多 4 GB 或者 65,535 個檔案）",
+  "backup_not_found": "搵唔到呢個備份",
+  "backup_damaged": "呢個備份壞咗，或者唔係 Cockpit 嘅備份。冇改過任何嘢",
+  "restore_failed": "還原做到一半停咗。還原之前嘅狀態已經備份咗：還原嗰份就可以返轉頭",
+  "backup_settings_invalid": "備份設定唔啱",
+  "backup_folder_invalid": "請輸入有磁碟機代號嘅完整路徑，例如 D:\\Backup。網絡資料夾要先喺 Windows 連做網絡磁碟機（睇使用說明）",
+  "backup_folder_inside": "請揀筆記同語言資料夾以外嘅位置",
+  "backup_folder_unusable": "寫唔到入呢個資料夾",
+  "backup_folder_unreadable": "開唔到呢個資料夾"
 }

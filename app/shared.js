@@ -262,6 +262,8 @@ const CSS = `
 #mbColor .none{grid-column:1/-1; width:auto; height:auto; border-radius:6px; padding:3px 8px; font-size:.8em; background:none; border:1px solid var(--border,#ccc); color:inherit}
 .mb-about{margin-left:6px; width:24px; height:24px; border-radius:50%; padding:0 !important; display:inline-grid; place-items:center; background:transparent !important; color:inherit !important; border:1.5px solid #ffffff80 !important; font-weight:800; font-size:.85em; cursor:pointer; opacity:.85; flex:none}
 .mb-about:hover{opacity:1; border-color:#fff !important}
+.mb-backup{position:relative; text-decoration:none; font-size:.8em !important}
+.mb-backup.alert::after{content:""; position:absolute; top:-3px; right:-3px; width:10px; height:10px; border-radius:50%; background:#ef4444; border:2px solid var(--side,#2f3542)}
 #mbAbout{position:fixed; inset:0; z-index:110; background:#0006; display:flex; justify-content:center; align-items:flex-start; padding:6vh 12px}
 #mbAbout[hidden]{display:none}
 #mbAbout .box{width:min(820px,96vw); max-height:88vh; display:flex; flex-direction:column; background:var(--panel,#fff); color:var(--fg,#1f2328); border:1px solid var(--border,#e5e7eb); border-radius:14px; box-shadow:0 20px 60px #0005; overflow:hidden}
@@ -537,6 +539,7 @@ export async function openAbout(v = "readme") {
           el("h2", { text: "Cockpit" }),
           el("a", { class: "ver", href: GITHUB_URL + "/releases", target: "_blank", rel: "noopener noreferrer", title: t("Release notes on GitHub"), text: "v" + VERSION }),
           el("a", { class: "gh", href: GITHUB_URL, target: "_blank", rel: "noopener noreferrer", title: GITHUB_URL, text: "GitHub ↗" }),
+          el("a", { class: "gh", href: "/log", title: t("What Cockpit did, and when"), text: "📋 " + t("Log") }),
           el("span", { class: "tabs" },
             el("button", { type: "button", "data-view": "readme", text: "ℹ️ " + t("About"), onclick: () => showView("readme") }),
             el("button", { type: "button", "data-view": "guide", text: "📖 " + t("User guide"), onclick: () => showView(guidePath()) })),
@@ -577,11 +580,19 @@ export function initPalette(o = {}) {
     const b = el("button", { type: "button", class: "mb-palbtn", title: t("Search bookmarks, tasks, notes (Ctrl+K)"), text: "🔍 " + t("Search") + "  Ctrl+K", onclick: () => openPalette() });
     const picker = nav.querySelector(".lang-picker");
     picker ? picker.before(b) : nav.append(b);
-    // "📖 User guide" and "!" go at the far right; on pages that add the language picker later, they are moved back to the end
+    // "📖 User guide", "💾" and "!" go at the far right; on pages that add the language picker later, they are moved back to the end
     const guide = el("button", { type: "button", class: "mb-palbtn", title: t("How to use Cockpit"), text: "📖 " + t("User guide"), onclick: () => openGuide() });
     const info = el("button", { type: "button", class: "mb-about", title: t("About Cockpit (README, GitHub)"), "aria-label": t("About Cockpit"), text: "!", onclick: () => openAbout() });
-    nav.append(guide, info);
-    new MutationObserver(() => { if (nav.lastElementChild !== info || info.previousElementSibling !== guide) nav.append(guide, info); }).observe(nav, { childList: true });
+    const backup = el("a", { href: "/backup", class: "mb-about mb-backup", title: t("Backup"), "aria-label": t("Backup"), text: "💾" });
+    const checkBackup = async () => {
+      try {
+        const j = await (await fetch("/api/backup/status", { cache: "no-store" })).json(), text = j.problem ? t("Backup needs attention") : t("Backup");
+        backup.classList.toggle("alert", !!j.problem); backup.title = text; backup.setAttribute("aria-label", text);
+      } catch {}
+    };
+    checkBackup(); setInterval(checkBackup, 10 * 60 * 1000); addEventListener("mb-backup", checkBackup);   // the Backup page says when something changed
+    nav.append(guide, backup, info);
+    new MutationObserver(() => { if (nav.lastElementChild !== info || info.previousElementSibling !== backup || backup.previousElementSibling !== guide) nav.append(guide, backup, info); }).observe(nav, { childList: true });
     // the world clock. Loaded on its own: if it cannot be read (files updated, service not restarted yet), the page still works
     import("/clock.js").then((m) => m.initClock(nav)).catch((e) => console.warn("World clock:", e));
   }

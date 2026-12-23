@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "app");   // the program files
 const LANGS = process.argv[2] ? [process.argv[2]] : readdirSync(join(ROOT, "i18n"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
 const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;   // CJK ideographs
-const PAGES = { "bookmark-v2.html": "bookmarks", "notes.html": "notes", "home.html": "home", "timeline.html": "timeline", "languages.html": "languages" };
+const PAGES = { "bookmark-v2.html": "bookmarks", "notes.html": "notes", "home.html": "home", "timeline.html": "timeline", "languages.html": "languages", "backup.html": "backup" };
 const norm = (s) => String(s).replace(/\s+/g, " ").trim();
 const unHtml = (s) => s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");

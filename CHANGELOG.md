@@ -6,6 +6,8 @@ Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the fir
 
 - **World clock** in the top bar of every page: the time with the flag of the place. Click it to choose time zones by city or country, order them and name them. With two or more, it rolls to the next one every 10 seconds or with the › button, and pointing at it lists them all with the date and the difference from this computer. Works offline: a table of time zones by country (IANA) and a flag font (Twemoji) are included; restart the service after updating.
 - **Import bookmarks from a browser**: ⋯ → Import from a browser (HTML) reads the bookmarks file that Chrome, Edge, Firefox or Safari exports, with its folders, icons, dates and tags. After a merge, the message says how many bookmarks were added.
+- **Backup page** (💾 at the top right, `/backup`): one ZIP a day with bookmarks, notes and attachments, page settings and languages. Turn it on or off, choose the time, how many to keep and the folder, make one at once, or restore one; the present state is backed up before a restore. A red dot shows when a backup failed. Automatic backup is on by default; restart the service after updating.
+- **Log page** (`/log`, from the Backup page or **!** → Log): what Cockpit did and when, and why something failed, with a filter by action. In English.
 - Bookmarks: questions such as Merge / Replace no longer show an empty text box.
 - Notes: the start page no longer shows the word "null" when there are no notes yet.
 

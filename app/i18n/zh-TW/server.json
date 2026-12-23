@@ -36,5 +36,17 @@
   "invalid_language_code": "語言代碼無效",
   "language_not_found": "找不到這個語言",
   "language_exists": "已經有這個代碼的語言",
-  "language_conflict": "這個語言已在其他地方被修改"
+  "language_conflict": "這個語言已在其他地方被修改",
+  "backup_busy": "備份或還原正在進行中",
+  "backup_nothing": "還沒有資料可以備份",
+  "backup_failed": "無法建立備份",
+  "backup_too_large": "資料太大，一個 ZIP 檔放不下（最多 4 GB 或 65,535 個檔案）",
+  "backup_not_found": "找不到這個備份",
+  "backup_damaged": "這個備份已損壞，或不是 Cockpit 的備份。沒有變更任何資料",
+  "restore_failed": "還原中途停止。還原之前的狀態已經備份：還原那一份就可以復原",
+  "backup_settings_invalid": "備份設定無效",
+  "backup_folder_invalid": "請輸入含磁碟機代號的完整路徑，例如 D:\\Backup。網路資料夾請先在 Windows 連線為網路磁碟機（請看使用說明）",
+  "backup_folder_inside": "請選擇筆記和語言資料夾以外的位置",
+  "backup_folder_unusable": "無法寫入這個資料夾",
+  "backup_folder_unreadable": "無法開啟這個資料夾"
 }
