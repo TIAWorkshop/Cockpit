@@ -160,6 +160,7 @@ dialog{border:1px solid var(--border); border-radius:12px; background:var(--pane
 dialog::backdrop{background:#0006}
 dialog form{display:grid; gap:10px}
 dialog label{display:grid; gap:4px; font-size:.9em}
+dialog label[hidden]{display:none}
 dialog menu{display:flex; justify-content:flex-end; gap:8px; margin:6px 0 0; padding:0}
 dialog h3{margin:0}
 .muted{color:var(--muted); font-size:.85em}
@@ -222,6 +223,7 @@ dialog h3{margin:0}
     <hr>
     <button type="button" id="exportBtn">⬇️ Export JSON</button>
     <button type="button" id="importBtn">⬆️ Import JSON</button>
+    <button type="button" id="importHtmlBtn" title="The bookmarks file (HTML) that Chrome, Edge, Firefox or Safari exports">⬆️ Import from a browser (HTML)</button>
   </div>
   <input id="importFile" type="file" accept=".json,application/json" hidden>
 
@@ -281,7 +283,7 @@ dialog h3{margin:0}
 <dialog id="promptDialog">
   <form method="dialog">
     <h3 id="promptHeading"></h3>
-    <p id="promptText" hidden></p>
+    <p id="promptText" style="white-space:pre-line" hidden></p>
     <label id="promptLabel"><input name="value"></label>
     <menu id="promptMenu"></menu>
   </form>
@@ -456,6 +458,41 @@ function normalize(input) {
   // Folders used to be sorted by name; the first time we switch to "custom order", sort them by name first
   if (!input.foldersOrdered) folders.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
   return { version: 2, foldersOrdered: true, folders, items };
+}
+
+/**
+ * The bookmarks file (HTML) that browsers export → the input of normalize().
+ * Its structure: <DL> is the content of a folder, the <H3> before it is the folder's name, <A> is a bookmark.
+ * Folders here have one level, so a folder inside another is named "Outer / Inner". The browser's own top folders
+ * (bookmarks bar, other bookmarks) are left out of those names; only what is directly in them goes to a folder of that name.
+ * DOMParser runs no scripts and loads no pictures; titles are read as text, and normalize() checks the URLs and icons.
+ */
+function parseBrowserFile(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const items = [], path = [];
+  let next = null, links = 0;
+  const clean = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+  const folderNow = () => {
+    const named = path.filter((f) => f?.name), own = named.filter((f) => !f.top);
+    return (own.length ? own : named.slice(-1)).map((f) => f.name).join(" / ");
+  };
+  const walk = (node) => {
+    for (const n of node.children) {
+      if (n.tagName === "H3") next = { name: clean(n.textContent), top: n.hasAttribute("personal_toolbar_folder") || n.hasAttribute("unfiled_bookmarks_folder") };
+      else if (n.tagName === "DL") { path.push(next); next = null; walk(n); path.pop(); }
+      else if (n.tagName === "A") {
+        links++;
+        const url = n.hasAttribute("href") ? safeUrl(n.getAttribute("href")) : null, added = Number(n.getAttribute("add_date")) * 1000;
+        if (!url) continue;                      // bookmarklets (javascript:), chrome://, file: …
+        items.push({ title: clean(n.textContent), url, icon: n.getAttribute("icon"), folder: folderNow(),
+          createdAt: added > 0 && added < Date.now() ? added : 0,
+          tags: (n.getAttribute("tags") || "").split(",").map((x) => x.trim().replace(/\s+/g, "-")).filter(Boolean) });
+      } else walk(n);
+    }
+  };
+  walk(doc.body);
+  if (!links) throw new Error(t("No bookmarks found in this file"));
+  return { data: { foldersOrdered: true, folders: [], items }, skipped: links - items.length };
 }
 
 // ───────── Data: read and write bookmarks.json through the local service ─────────
@@ -1197,26 +1234,33 @@ document.addEventListener("keydown", (e) => {
 
 // Export / Import
 $("#exportBtn").onclick = () => { $("#moreMenu").hidePopover(); downloadJson(db, "bookmarks.json"); };
-$("#importBtn").onclick = () => { $("#moreMenu").hidePopover(); $("#importFile").click(); };
+const chooseFile = (accept) => { $("#moreMenu").hidePopover(); $("#importFile").accept = accept; $("#importFile").click(); };
+$("#importBtn").onclick = () => chooseFile(".json,application/json");
+$("#importHtmlBtn").onclick = () => chooseFile(".html,.htm,text/html");
 $("#importFile").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   e.target.value = "";                         // allow choosing the same file again
   if (!file) return;
-  let incoming;
-  try { incoming = normalize(JSON.parse(await file.text())); }
+  let incoming, skipped = 0;
+  try {
+    const text = await file.text();
+    if (/^\s*</.test(text)) { const r = parseBrowserFile(text); incoming = normalize(r.data); skipped = r.skipped; }   // by content: either menu item takes either kind of file
+    else incoming = normalize(JSON.parse(text));
+  }
   catch (err) { toast(t("Couldn't read \"{file}\": {error}", { file: file.name, error: err.message })); return; }
   const { action } = await ask({
     heading: t("Import \"{file}\"", { file: file.name }),
-    text: t("The file has {items} bookmarks and {folders} folders. Merge keeps your existing bookmarks (same URLs are skipped); Replace removes all existing bookmarks.", { items: incoming.items.length, folders: incoming.folders.length }),
+    text: t("The file has {items} bookmarks and {folders} folders. Merge keeps your existing bookmarks (same URLs are skipped); Replace removes all existing bookmarks.", { items: incoming.items.length, folders: incoming.folders.length })
+      + (skipped ? "\n" + t("{n} entries that are not web pages (such as bookmarklets) are left out.", { n: skipped }) : ""),
     okText: t("Merge"), extra: { text: t("Replace"), value: "replace" },
   });
   if (action === "cancel") return;
   await shrinkStoredIcons(incoming.items);     // before the data is swapped: the page stays usable while the icons are read, and a change made meanwhile must not be lost
-  const undo = snapshot();
+  const undo = snapshot(), before = db.items.length;
   db = action === "replace" ? incoming : mergeInto(db, incoming);
   state.folderId = "ALL";
   save(); render();
-  toast(action === "replace" ? t("All bookmarks replaced") : t("Merged"), undo);
+  toast(action === "replace" ? t("All bookmarks replaced") : t("Merged: {n} bookmarks added", { n: db.items.length - before }), undo);
 });
 const mergeInto = (base, extra) =>
   normalize({ version: 2, foldersOrdered: true, folders: [...base.folders, ...extra.folders], items: [...base.items, ...extra.items] });

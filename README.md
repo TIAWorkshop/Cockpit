@@ -25,7 +25,7 @@ Cockpit 是一個在你自己電腦上執行的小型 Node.js 服務（只限 `1
 | 頁面 | 功能 |
 |---|---|
 | 🏠 **首頁** `/home` | 今天的任務（逾期／今天到期／進行中／7 天內開始）、最近開啟、標籤篩選、快速記事到今日筆記。分頁標題會顯示逾期和今天到期的數量。 |
-| 🔖 **書籤** `/` | 資料夾（可以拖曳）、清單／格狀檢視、標籤與標籤篩選、為每個書籤或每個標籤選顏色、自動抓取網站標題和圖示、多選移動／加標籤／刪除（可以復原）、匯入匯出 JSON。 |
+| 🔖 **書籤** `/` | 資料夾（可以拖曳）、清單／格狀檢視、標籤與標籤篩選、為每個書籤或每個標籤選顏色、自動抓取網站標題和圖示、多選移動／加標籤／刪除（可以復原）、匯入匯出 JSON、匯入瀏覽器書籤（Chrome、Edge、Firefox、Safari）。 |
 | 📝 **筆記** `/notes` | Markdown 筆記（一篇一個 `.md` 檔，放在普通資料夾）、即時預覽、`[[連結]]`、`#標籤`、圖片與文件附件、Mermaid 圖表、關聯圖、今日筆記、垃圾桶（可以還原）、分頁、列印／存成 PDF。筆記可以轉為任務，也可以轉回筆記。 |
 | 📊 **時間軸** `/timeline` | 所有任務的甘特圖，依群組分組；日／週／月比例、完成狀態篩選、標籤篩選、自訂群組順序。 |
 
@@ -96,7 +96,7 @@ Cockpit runs as a tiny Node.js service on your own computer (`127.0.0.1` only) a
 | Page | What it does |
 |---|---|
 | 🏠 **Home** `/home` | Today's tasks (overdue / due today / in progress / starting within 7 days), recently opened items, tag filter, quick note into today's note. The tab title shows how many tasks are overdue or due today. |
-| 🔖 **Bookmarks** `/` | Folders with drag & drop, list / grid view, tags with tag filter, colour per bookmark or per tag, site title & icon fetching, multi-select move / tag / delete with undo, import / export JSON. |
+| 🔖 **Bookmarks** `/` | Folders with drag & drop, list / grid view, tags with tag filter, colour per bookmark or per tag, site title & icon fetching, multi-select move / tag / delete with undo, import / export JSON, import of browser bookmarks (Chrome, Edge, Firefox, Safari). |
 | 📝 **Notes** `/notes` | Markdown notes (one `.md` file per note, in ordinary folders) with live preview, `[[wiki links]]`, `#tags`, image & document attachments, Mermaid diagrams, link graph, daily note, trash with restore, tabs, print / save as PDF. A note can be converted to a task and back. |
 | 📊 **Timeline** `/timeline` | Gantt-style view of all tasks, grouped by *Group*, with day / week / month scale, done filter, tag filter and custom group order. |
 

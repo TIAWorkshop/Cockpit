@@ -70,7 +70,6 @@
   "Merge": "合併",
   "Replace": "取代",
   "All bookmarks replaced": "已取代全部書籤",
-  "Merged": "已合併",
   "Merged {n} duplicate URLs (e.g. http vs https, or trailing /). The old file was backed up to backups": "合併咗 {n} 個重複網址（例如 http / https 或者尾有冇 /）；舊檔已經自動備份喺 backups",
   "Couldn't load bookmarks: {error}. Make sure the local service is running, then refresh.": "讀唔到書籤資料：{error}。請確認本機服務開咗，再重新整理。",
   "Found old bookmarks in this browser": "搵到瀏覽器入面嘅舊書籤",
@@ -120,5 +119,10 @@
   "Re-fetch this site's icon (icon only)": "重新攞呢個網站嘅 icon（只改 icon）",
   "Re-fetch site title and icon (overwrites title)": "重新攞網站標題同 icon（會蓋過標題）",
   "#TIA #PRD (space-separated)": "#TIA #PRD（空格分隔）",
-  "🔄 icon {done}/{total}": "🔄 icon {done}/{total}"
+  "🔄 icon {done}/{total}": "🔄 icon {done}/{total}",
+  "The bookmarks file (HTML) that Chrome, Edge, Firefox or Safari exports": "Chrome、Edge、Firefox 或者 Safari 匯出嘅書籤檔（HTML）",
+  "⬆️ Import from a browser (HTML)": "⬆️ 由瀏覽器匯入（HTML）",
+  "No bookmarks found in this file": "呢個檔入面搵唔到書籤",
+  "{n} entries that are not web pages (such as bookmarklets) are left out.": "有 {n} 個唔係網頁（例如 bookmarklet），唔會匯入。",
+  "Merged: {n} bookmarks added": "合併咗：加咗 {n} 個書籤"
 }

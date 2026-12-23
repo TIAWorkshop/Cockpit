@@ -63,6 +63,7 @@ Cockpit has four pages; switch between them with the bar at the top. A fifth, La
 - **🔄 Refresh all icons** fetches every bookmark's icon again.
 - **⬇️ Export JSON** downloads all bookmarks as one file (use it as a backup or to copy them to another computer).
 - **⬆️ Import JSON** reads such a file. **Merge** keeps what you have and skips URLs you already have; **Replace** removes everything first.
+- **⬆️ Import from a browser (HTML)** reads the bookmarks file of Chrome, Edge, Firefox or Safari. First export it there: in Chrome or Edge press Ctrl+Shift+O, then **⋯ → Export**; in Firefox press Ctrl+Shift+O, then **Import and Backup → Export Bookmarks to HTML**. A folder inside another becomes one folder named `Outer / Inner`; icons and tags in the file are kept. You then choose Merge or Replace, as above, and can undo it for a few seconds.
 
 ## 📝 Notes
 
