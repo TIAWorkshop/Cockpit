@@ -2596,7 +2596,7 @@ function renderWelcome() {
     h("p", {}, h("button", { type: "button", class: "primary", onclick: newNote, text: t("＋ New note") }), " ",
       h("button", { type: "button", onclick: openDaily, text: t("📅 Today's note") }), " ",
       h("button", { type: "button", onclick: openGraph, text: t("🕸 Graph") })),
-    recent.length ? h("h3", { text: t("Recently edited") }) : null,
+    ...(recent.length ? [h("h3", { text: t("Recently edited") })] : []),   // not null: replaceChildren() would write the word
     h("div", { class: "recent" }, ...recent.map((n) => h("button", { type: "button", title: n.path, onclick: () => openNote(n.path) },
       h("span", { text: "📄 " + baseName(n.path) + (folderOf(n.path) ? t(" ({folder})", { folder: folderOf(n.path) }) : "") }), h("span", { class: "when", text: when(n.mtime) })))),
     h("h3", { text: t("Tips") }),

@@ -5,6 +5,7 @@ Version numbers are `0.<year>.<release number in that year>`: v0.26.1 is the fir
 ## Unreleased
 
 - **World clock** in the top bar of every page: the time with the flag of the place. Click it to choose time zones by city or country, order them and name them. With two or more, it rolls to the next one every 10 seconds or with the › button, and pointing at it lists them all with the date and the difference from this computer. Works offline: a table of time zones by country (IANA) and a flag font (Twemoji) are included; restart the service after updating.
+- Notes: the start page no longer shows the word "null" when there are no notes yet.
 
 ## v0.26.7
 
