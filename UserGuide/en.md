@@ -13,6 +13,8 @@ Cockpit has four pages; switch between them with the bar at the top. A fifth, La
 | 📝 Notes | <http://127.0.0.1:8790/notes> | Notes and tasks |
 | 📊 Timeline | <http://127.0.0.1:8790/timeline> | All tasks on a calendar |
 | 🌐 Languages | <http://127.0.0.1:8790/languages> | Add a language or change translations |
+| 💾 Backup | <http://127.0.0.1:8790/backup> | Daily backups and restoring |
+| 📋 Log | <http://127.0.0.1:8790/log> | What Cockpit did, and when |
 
 ## On every page
 
@@ -20,7 +22,8 @@ Cockpit has four pages; switch between them with the bar at the top. A fifth, La
 - **Language**: the picker at the top right (English, 中文（香港）, 中文（台灣）, and any language you added). The choice is remembered per browser. Its last entry, **✏️ Add / edit languages…**, opens the Languages page (see below).
 - **World clock**: the time in the top bar, with the flag of the place. Click it to choose places (search a city or country), put them in order, or give them your own names. With two or more, it moves to the next one every 10 seconds; **›** moves on at once, and pointing at the clock lists them all with their date and the hours ahead of or behind this computer. Daylight saving is handled by the browser, and it all works without internet. In a narrow window the name of the place, and then the clock, is left out.
 - **📖 User guide**: the button at the top right shows this guide inside the page, in English, 中文（香港） or 中文（台灣）; it also works without internet.
-- **About**: the round button at the top right shows the version and this project's README.
+- **💾 Backup**: the round button at the top right opens the Backup page. A red dot on it means that a backup needs attention (see "Your data and backups" below).
+- **About**: the round **!** button at the top right shows the version and this project's README.
 - **Saving is automatic.** A dot shows the state: 🟢 Saved, 🟡 Saving, 🔴 Not saved (the local service is not running; it retries by itself once the service is back).
 - **Undo**: after a delete, move or similar change, a message with an **Undo** button appears for a few seconds.
 
