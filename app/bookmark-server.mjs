@@ -106,6 +106,8 @@ const ERRORS = {
   backup_not_found:                 "Backup not found",
   backup_damaged:                   "This backup is damaged or is not a Cockpit backup. Nothing was changed",
   restore_failed:                   "Restoring stopped halfway. The state before it was backed up first: restore that backup to go back",
+  restore_unreadable:               "Some files cannot be read now, so the present state could not be backed up. Close the programs that use them and try again. Nothing was changed",
+  backup_settings_unreadable:       "The backup settings cannot be read now. Try again in a moment",
   backup_settings_invalid:          "Invalid backup settings",
   backup_folder_invalid:            "Enter the full path with its drive letter, for example D:\\Backup. For a network folder, first connect it in Windows as a network drive (see the user guide)",
   backup_folder_inside:             "Choose a folder outside the notes and languages folders",
@@ -321,11 +323,14 @@ async function backupData() {
 }
 
 let writing = Promise.resolve();
-function writeData(data, baseRev) {
+/** force: replace a file that is damaged too (restoring a backup) */
+function writeData(data, baseRev, force = false) {
   // Queue writes so two requests cannot corrupt the file by writing at the same time
   const job = writing.then(async () => {
-    const cur = await readData();
-    if (baseRev && baseRev !== cur.rev) return { conflict: true, ...cur };
+    if (!force) {
+      const cur = await readData();
+      if (baseRev && baseRev !== cur.rev) return { conflict: true, ...cur };
+    }
     await backupData();
     const tmp = DATA + ".tmp";
     await writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
@@ -686,7 +691,7 @@ async function handleNotes(req, res, url) {
 }
 
 const log = createLog(join(ROOT, "logs", "activity.json"));   // log.add(action, message, ok): see log.mjs
-const backups = createBackups({ log, paths: { DATA, SETTINGS, NOTES, LANGS: USER_I18N, HOME: BACKUP_DIR }, writeBookmarks: (data) => writeData(data), validData, httpError, notesMustExist: !!process.env.NOTES_DIR });
+const backups = createBackups({ log, paths: { DATA, SETTINGS, NOTES, LANGS: USER_I18N, HOME: BACKUP_DIR }, writeBookmarks: (data) => writeData(data, undefined, true), validData, httpError, notesMustExist: !!process.env.NOTES_DIR });
 
 // ───────── HTTP server ─────────
 // Only accept requests from pages served by this service:
@@ -718,8 +723,10 @@ function send(res, status, body, type = "application/json; charset=utf-8") {
 }
 
 const server = createServer(async (req, res) => {
+  let ours = false;                                   // the request is from our own pages: other sites must not be able to fill the log
   try {
-    const url = new URL(req.url, `http://${HOST}`);
+    let url;
+    try { url = new URL(req.url, `http://${HOST}`); } catch { return send(res, 400, { ok: false, ...E("unknown_path") }); }
     const pageFile = req.method !== "GET" ? null
       : url.pathname === "/" || url.pathname === "/bookmark-v2.html" ? PAGE
       : url.pathname === "/notes" || url.pathname === "/notes.html" ? NOTES_PAGE
@@ -731,6 +738,7 @@ const server = createServer(async (req, res) => {
     const isPage = !!pageFile;
     // The pages themselves must also work when opened from the address bar (Sec-Fetch-Site: none)
     if (!trusted(req) && !(isPage && HOSTS.has(req.headers.host))) return send(res, 403, { ok: false, ...E("origin_not_allowed") });
+    ours = trusted(req);
 
     if (isPage) {
       try { return send(res, 200, await readFile(pageFile), "text/html; charset=utf-8"); }
@@ -890,7 +898,7 @@ const server = createServer(async (req, res) => {
     // Known errors are logged as one line (with the underlying detail); unexpected ones with their stack trace
     const known = e.code && ERRORS[e.code];
     console.error(known ? `${e.code}: ${e.message}${e.detail ? " (" + e.detail + ")" : ""}` : e);
-    if (!known) log.add("error", `${req.method} ${String(req.url).split("?")[0]}: ${e.message}`, false);
+    if (!known && ours) log.add("error", `${req.method} ${String(req.url).split("?")[0]}: ${e.message}`, false);
     if (!res.headersSent) send(res, e.status || 500, { ok: false, ...(known ? E(e.code) : { code: "internal", error: e.message }), ...(e.detail ? { detail: e.detail } : {}) });
   }
 });

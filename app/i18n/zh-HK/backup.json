@@ -55,5 +55,7 @@
   "Use this folder": "用呢個資料夾",
   "This computer": "呢部電腦",
   "No folders in here.": "入面冇資料夾。",
-  "A folder name cannot contain these characters: {chars}": "資料夾名唔可以有呢啲字元：{chars}"
+  "A folder name cannot contain these characters: {chars}": "資料夾名唔可以有呢啲字元：{chars}",
+  "bookmarks.json is damaged, so the bookmarks in this backup cannot be restored (the rest can). Restore an older backup to repair it. Old backups are not deleted until then.": "bookmarks.json 壞咗，所以呢份備份入面嘅書籤還原唔到（其他嘢可以）。還原一份舊啲嘅備份就可以修復。未修復之前唔會刪除舊備份。",
+  "{n} files were not restored and were left as they were (open in another program, or damaged in the backup): {files}. Close those programs and restore again.": "有 {n} 個檔案還原唔到，保持原狀（俾其他程式開住，或者喺備份入面已經壞咗）：{files}。閂咗嗰啲程式再還原多次。"
 }

@@ -48,5 +48,7 @@
   "backup_folder_invalid": "請輸入有磁碟機代號嘅完整路徑，例如 D:\\Backup。網絡資料夾要先喺 Windows 連做網絡磁碟機（睇使用說明）",
   "backup_folder_inside": "請揀筆記同語言資料夾以外嘅位置",
   "backup_folder_unusable": "寫唔到入呢個資料夾",
-  "backup_folder_unreadable": "開唔到呢個資料夾"
+  "backup_folder_unreadable": "開唔到呢個資料夾",
+  "restore_unreadable": "有檔案而家讀唔到，所以備份唔到而家嘅狀態。閂咗用緊嗰啲檔案嘅程式再試。冇改過任何嘢",
+  "backup_settings_unreadable": "而家讀唔到備份設定，等一陣再試"
 }

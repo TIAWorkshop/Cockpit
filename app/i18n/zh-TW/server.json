@@ -48,5 +48,7 @@
   "backup_folder_invalid": "請輸入含磁碟機代號的完整路徑，例如 D:\\Backup。網路資料夾請先在 Windows 連線為網路磁碟機（請看使用說明）",
   "backup_folder_inside": "請選擇筆記和語言資料夾以外的位置",
   "backup_folder_unusable": "無法寫入這個資料夾",
-  "backup_folder_unreadable": "無法開啟這個資料夾"
+  "backup_folder_unreadable": "無法開啟這個資料夾",
+  "restore_unreadable": "有檔案目前無法讀取，因此無法備份目前的狀態。請關閉使用這些檔案的程式後再試。沒有變更任何資料",
+  "backup_settings_unreadable": "目前無法讀取備份設定，請稍後再試"
 }

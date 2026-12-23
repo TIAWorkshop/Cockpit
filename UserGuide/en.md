@@ -156,7 +156,7 @@ Everything is stored as files at the top level of the Cockpit folder: `bookmarks
 - **What is in it**: one ZIP file with your bookmarks, notes and attachments, page settings and languages. What is in Trash is not included.
 - **Automatic backup** is on from the start: every day at 09:00, keeping the newest 14. You can turn it off, change the time and the number, or choose another folder with **Choose…**, such as one on a second disk or a USB drive. Cockpit has to be running; a backup that was missed is made the next time it starts.
 - **Back up now** makes one at once. **Open folder** shows the ZIP files in File Explorer.
-- **Restore** puts everything back as it was in that backup. The present state is backed up first (marked "Before a restore"; the newest 3 are kept), and files that the backup does not have are moved to Trash, so you can always go back.
+- **Restore** puts everything back as it was in that backup. The present state is backed up first (marked "Before a restore"; the newest 3 are kept), and files that the backup does not have are moved to Trash, so you can go back. Close programs that have notes or attachments open first: a file in use is left as it is, and the page names it.
 - **A red dot on 💾** means the last backup failed or none was made for more than two days. The page says why.
 - **Log** (the link at the top of the Backup page, or **!** → 📋 Log): what Cockpit did and when, and why something failed. The **Action** filter shows only backups, restores, changed settings, starts of the service or errors. It is in English; the newest 1000 entries are kept in `logs/activity.json`.
 

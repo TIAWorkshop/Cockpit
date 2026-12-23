@@ -55,5 +55,7 @@
   "Use this folder": "使用此資料夾",
   "This computer": "這台電腦",
   "No folders in here.": "裡面沒有資料夾。",
-  "A folder name cannot contain these characters: {chars}": "資料夾名稱不能包含這些字元：{chars}"
+  "A folder name cannot contain these characters: {chars}": "資料夾名稱不能包含這些字元：{chars}",
+  "bookmarks.json is damaged, so the bookmarks in this backup cannot be restored (the rest can). Restore an older backup to repair it. Old backups are not deleted until then.": "bookmarks.json 已損壞，所以這份備份裡的書籤無法還原（其他資料可以）。還原較舊的備份即可修復。修復之前不會刪除舊備份。",
+  "{n} files were not restored and were left as they were (open in another program, or damaged in the backup): {files}. Close those programs and restore again.": "有 {n} 個檔案無法還原，維持原狀（被其他程式開啟，或在備份裡已損壞）：{files}。請關閉那些程式後再還原一次。"
 }

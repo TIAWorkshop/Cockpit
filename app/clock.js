@@ -63,7 +63,7 @@ function aheadText(tz, now) {
 }
 
 // ═════════ The user's zones (settings.json) ═════════
-let clocks = [{ tz: here() }];
+let clocks = [{ tz: here() }], known = false;   // known: the stored list was read
 function clean(list) {
   const seen = new Set(), out = [];
   for (const c of Array.isArray(list) ? list : []) {
@@ -83,17 +83,25 @@ async function readSettings() {
   return j.data && typeof j.data === "object" ? j.data : {};
 }
 async function load() {
-  try { const list = clean((await readSettings()).clocks); clocks = list.length ? list : [{ tz: here() }]; } catch {}
+  try { const list = clean((await readSettings()).clocks); clocks = list.length ? list : [{ tz: here() }]; known = true; }
+  catch { if (!known) setTimeout(load, 10000); }
   changed();
 }
 let saving = Promise.resolve();
 const others = "BroadcastChannel" in globalThis ? new BroadcastChannel("mb-clock") : null;   // the other open pages
 /** One save after another. The settings are read again first, so what other pages keep there is not overwritten; if that fails nothing is written */
-function save() {
-  changed();
+function save(lists = true) {
+  const early = known ? null : [...clocks];   // changed before the stored list was read: add to that list, do not replace it
+  changed(lists);
   saving = saving.then(async () => {
     try {
-      const data = { ...(await readSettings()), clocks };
+      const stored = await readSettings();
+      if (early) {
+        const list = clean(stored.clocks);
+        if (list.length) { clocks = clean([...list, ...early.filter((c) => c.tz !== here())]); changed(); }
+        known = true;
+      }
+      const data = { ...stored, clocks };
       const r = await fetch("/api/settings", { method: "PUT", headers: { "content-type": "application/json", "x-mybookmarks": "1" }, body: JSON.stringify({ data }) });
       if (!r.ok) throw new Error(String(r.status));
       problem("");
@@ -186,12 +194,12 @@ function fit() {
   nav.classList.remove("mb-fit");
 }
 
-/** The list of zones changed: rebuild what depends on it */
-function changed() {
+/** The list of zones changed: rebuild what depends on it. lists: also the lists in the dialog (not while a name is typed there: the button being clicked would be replaced) */
+function changed(lists = true) {
   at = Math.min(at, clocks.length - 1); turnAt = Date.now() + EVERY;
   next.hidden = clocks.length < 2;
   all.replaceChildren(...clocks.map((c) => el("div", { class: "z", "data-tz": c.tz }, flag(c.tz), span("nm", nameOf(c)), span("tm"), span("sub day"), span("sub diff"))));
-  if (dlg && !dlg.hidden) { renderMine(); renderFound(); }
+  if (lists && dlg && !dlg.hidden) { renderMine(); renderFound(); }
   fit(); tick();
 }
 function tick() {
@@ -261,7 +269,7 @@ function renderMine() {
   const move = (i, by) => { const [c] = clocks.splice(i, 1); clocks.splice(i + by, 0, c); save(); dlg.querySelectorAll(".mine .z")[i + by].querySelector(by < 0 ? ".up" : ".down").focus(); };
   dlg.querySelector(".mine").replaceChildren(...clocks.map((c, i) => {
     const name = el("input", { type: "text", value: c.name || "", placeholder: placeName(c.tz), maxlength: NAME_MAX, title: t("Name shown (your own wording)"), "aria-label": t("Name for {place}", { place: placeName(c.tz) }), autocomplete: "off", spellcheck: "false" });
-    name.addEventListener("change", () => { const v = name.value.trim(); if (v) c.name = v; else delete c.name; save(); });
+    name.addEventListener("change", () => { const v = name.value.trim(); if (v) c.name = v; else delete c.name; save(false); });
     const btn = (cls, text, label, off, onclick) => el("button", { type: "button", class: cls, text, title: label, "aria-label": label, disabled: off ? "" : null, onclick });
     return el("div", { class: "z", "data-tz": c.tz }, flag(c.tz), name, span("tm", timeIn(c.tz, Date.now())), el("span", {},
       btn("up", "↑", t("Move up"), i === 0, () => move(i, -1)),

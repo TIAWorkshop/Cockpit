@@ -40,6 +40,7 @@ h2{margin:0 0 10px; font-size:1.05em}
 .muted{color:var(--muted); font-size:.88em}
 .lead{margin:0 0 16px}
 .card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px}
+#notRestored{margin:0 0 16px}
 #last{border-left:5px solid var(--muted)}
 #last.good{border-left-color:var(--ok)}
 #last.bad{border-left-color:var(--danger)}
@@ -91,6 +92,8 @@ dialog .btns{flex-wrap:wrap; display:flex; justify-content:flex-end; gap:8px; ma
     <button type="button" id="runBtn" class="primary">Back up now</button>
   </div>
   <p class="muted lead">Each backup is one ZIP file with your bookmarks, notes and their attachments, page settings and languages. What is in Trash is not included.</p>
+
+  <p class="err card" id="notRestored" role="alert" hidden></p>
 
   <section class="card" id="last" role="status"></section>
 
@@ -183,7 +186,8 @@ function render() {
   else if (last.ok) {
     lines.push(el("strong", { text: "✅ " + t("Last backup: {when}", { when: when(last.at) }) }), el("p", { class: "muted", text: t("{n} files", { n: last.files }) + " · " + ago(last.at) }));
     if (last.skippedCount) lines.push(el("p", { class: "err", text: t("{n} files could not be read and are missing from it (open in another program?): {files}", { n: last.skippedCount, files: last.skipped.slice(0, 5).join(", ") + (last.skippedCount > 5 ? "…" : "") }) }));
-    if (info.problem) lines.push(el("p", { class: "err", text: t("No backup was made for more than two days.") }));
+    if (last.badBookmarks) lines.push(el("p", { class: "err", text: t("bookmarks.json is damaged, so the bookmarks in this backup cannot be restored (the rest can). Restore an older backup to repair it. Old backups are not deleted until then.") }));
+    else if (info.problem) lines.push(el("p", { class: "err", text: t("No backup was made for more than two days.") }));
   } else {
     lines.push(el("strong", { text: "⚠️ " + t("The last backup failed: {when}", { when: when(last.at) }) }), el("p", { class: "err", text: errorText(last) }));
     lines.push(el("p", { class: "muted", text: (info.lastOk ? t("Last good backup: {when}", { when: when(info.lastOk) }) + " · " : "") + (config.on ? t("Tried again every 30 minutes.") : "") }));
@@ -217,7 +221,12 @@ $("#runBtn").onclick = () => work("backup", async () => { await api("POST", "/ru
 async function restore(b) {
   if (!(await ask(t("Restore the backup of {when}?", { when: when(b.at) }), t("Bookmarks, notes, page settings and languages go back to how they were then. The present state is backed up first, and notes that are not in this backup are moved to Trash.")))) return;
   await work("restore", async () => {
+    $("#notRestored").hidden = true;
     const r = await api("POST", "/restore", { name: b.name });
+    if (r.failedCount) {
+      $("#notRestored").textContent = t("{n} files were not restored and were left as they were (open in another program, or damaged in the backup): {files}. Close those programs and restore again.", { n: r.failedCount, files: r.failed.join(", ") + (r.failedCount > r.failed.length ? "…" : "") });
+      $("#notRestored").hidden = false;
+    }
     toast(t("Restored.") + (r.moved ? " " + t("Files moved to Trash: {n}.", { n: r.moved }) : "") + " " + t("Reload other Cockpit pages that are open."));
   });
 }

@@ -3,14 +3,22 @@
 //   log.add("backup", "Backup failed: disk full", false);    failed
 // The action is a short word of your choice; the Log page (/log) makes its filter from the actions it finds, so a new one needs no other change.
 // Texts are in English. Kept in logs/activity.json, newest last. (logs/server.log is only the console output, and starts again with the service.)
-import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
+import { readFile, writeFile, rename, mkdir, copyFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 const KEEP = 1000;                              // entries
 
 export function createLog(file) {
   let entries = null, queue = Promise.resolve();
-  const load = async () => (entries ??= await readFile(file, "utf8").then((s) => JSON.parse(s).filter((x) => x && Number.isFinite(x.at) && typeof x.action === "string" && typeof x.message === "string")).catch(() => []));
+  /** Only a missing file is an empty log. One that cannot be read now (locked) is tried again next time, and a damaged one is kept as .bad */
+  async function load() {
+    if (entries) return entries;
+    let text;
+    try { text = await readFile(file, "utf8"); } catch (e) { if (e.code === "ENOENT") return (entries = []); throw e; }
+    try { entries = JSON.parse(text).filter((x) => x && Number.isFinite(x.at) && typeof x.action === "string" && typeof x.message === "string"); }
+    catch { await copyFile(file, file + ".bad"); entries = []; }
+    return entries;
+  }
   /** The same failure again (such as a drive that stays disconnected) is counted in the entry that is there.
    *  Never throws: a log that cannot be written must not stop the work */
   const add = (action, message, ok = true) => (queue = queue.then(async () => {
